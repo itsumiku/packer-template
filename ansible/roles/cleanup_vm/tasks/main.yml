@@ -26,8 +26,23 @@
   when: ansible_facts.pkg_mgr == 'apt'
 
 - name: Remove old kernel images (apt)
-  shell: |
-    dpkg -l 'linux-image-*' | awk '/^ii/{print $2}' | grep -v $(uname -r) | xargs -r apt-get -y purge
+  # Only the versioned linux-image-<version> packages are looked at, so the
+  # kernel metapackages (linux-image-virtual, linux-image-cloud-amd64, ...)
+  # stay installed and keep pulling in kernel updates. The newest installed
+  # kernel is kept (the one the image boots into), the older ones are purged.
+  ansible.builtin.shell: |
+    keep=$(dpkg-query -W -f='${db:Status-Status} ${Version} ${Package}\n' 'linux-image-[0-9]*' 2>/dev/null \
+      | awk '$1 == "installed"' | sort -k2 -V | tail -n 1 | awk '{print $3}')
+    if [ -n "$keep" ]; then
+      dpkg-query -W -f='${db:Status-Status} ${Package}\n' 'linux-image-[0-9]*' 2>/dev/null \
+        | awk '$1 == "installed" {print $2}' | grep -vx "$keep" | xargs -r apt-get -y purge
+      # Drop the modules left behind by the purged kernels, but only when
+      # autoremove would not take the kernel we keep: it would if nothing
+      # depends on that kernel any more, e.g. without a kernel metapackage.
+      if sim=$(apt-get -s autoremove --purge 2>/dev/null); then
+        printf '%s\n' "$sim" | grep -qF "Remv $keep " || apt-get -y autoremove --purge
+      fi
+    fi
   when: ansible_facts.pkg_mgr == 'apt'
   ignore_errors: yes
 
@@ -331,10 +346,15 @@
     path: /etc/ssh/sshd_config.d/01-permitrootlogin.conf
     state: absent
 
-- name: Remove Packer SSH override
+- name: Remove Packer SSH overrides
   file:
-    path: /etc/ssh/sshd_config.d/01-packer.conf
+    path: "{{ item }}"
     state: absent
+  loop:
+    - /etc/ssh/sshd_config.d/01-packer.conf
+    # Left over from the cloud image build seed (see the NoCloud seeds in
+    # variables.pkr.hcl); without it root may log in over SSH with a password.
+    - /etc/ssh/sshd_config.d/99-packer-root-login.conf
 
 - name: Remove installer user
   ansible.builtin.user:
@@ -394,3 +414,33 @@
 - name: Deprovision WALinuxAgent
   command: waagent -deprovision+user -force
   when: cleanup_vm_waagent.stat is defined and cleanup_vm_waagent.stat.exists
+
+# The build's NetworkManager leaves its runtime state behind: the DHCP
+# lease of the installer's session (internal-<uuid>-<iface>.lease),
+# NetworkManager.state, timestamps, seen-bssids. A pristine image ships an
+# empty /var/lib/NetworkManager; it is all regenerated on first boot.
+# NetworkManager rewrites the state files when it stops, so stop it first
+# and do this last: the interfaces and the SSH session Packer uses stay up
+# without the daemon, and nothing after this point needs the network.
+- name: Stop NetworkManager so it does not rewrite its state on shutdown
+  ansible.builtin.systemd:
+    name: NetworkManager.service
+    state: stopped
+  failed_when: false
+  when: ansible_facts.pkg_mgr == 'dnf'
+
+- name: Find NetworkManager runtime state files
+  ansible.builtin.find:
+    paths: /var/lib/NetworkManager
+    file_type: any
+  register: networkmanager_state_files
+  when: ansible_facts.pkg_mgr == 'dnf'
+
+- name: Delete found NetworkManager runtime state files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ networkmanager_state_files.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: ansible_facts.pkg_mgr == 'dnf'

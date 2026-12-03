@@ -14,7 +14,7 @@ variable "os_ver_9" {
   description = "AlmaLinux OS 9 version"
 
   type    = string
-  default = "9.8"
+  default = "9.9"
 
   validation {
     condition     = can(regex("9.[0-9]$|9.[1-9][0-9]$", var.os_ver_9))
@@ -26,7 +26,7 @@ variable "os_ver_10" {
   description = "AlmaLinux OS 10 version"
 
   type    = string
-  default = "10.2"
+  default = "10.3"
 
   validation {
     condition     = can(regex("10.[0-9]$|10.[1-9][0-9]$", var.os_ver_10))
@@ -52,7 +52,7 @@ variable "os_ver_rocky_9" {
   description = "Rocky Linux 9 version"
 
   type    = string
-  default = "9.8"
+  default = "9.9"
 
   validation {
     condition     = can(regex("9.[0-9]$|9.[1-9][0-9]$", var.os_ver_rocky_9))
@@ -64,7 +64,7 @@ variable "os_ver_rocky_10" {
   description = "Rocky Linux 10 version"
 
   type    = string
-  default = "10.2"
+  default = "10.3"
 
   validation {
     condition     = can(regex("10.[0-9]$|10.[1-9][0-9]$", var.os_ver_rocky_10))
@@ -104,6 +104,13 @@ variable "os_ver_fedora_44" {
   default = "44"
 }
 
+variable "os_ver_fedora_45" {
+  description = "Fedora 45 version"
+
+  type    = string
+  default = "45"
+}
+
 variable "fedora_point_release_43" {
   description = "Fedora 43 point release (e.g. 1.6)"
 
@@ -116,6 +123,13 @@ variable "fedora_point_release_44" {
 
   type    = string
   default = "1.7"
+}
+
+variable "fedora_point_release_45" {
+  description = "Fedora 45 point release (e.g. 1.4)"
+
+  type    = string
+  default = "1.4"
 }
 
 locals {
@@ -174,6 +188,11 @@ locals {
   iso_checksum_fedora_44_x86_64  = "sha256:${regex("(?m)^SHA256 \\(Fedora-Server-netinst-x86_64-44-[^)]+\\.iso\\) = ([0-9a-f]{64})", data.http.fedora_44_x86_64.body)[0]}"
   iso_url_fedora_44_aarch64      = "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Server/aarch64/iso/Fedora-Server-netinst-aarch64-44-${var.fedora_point_release_44}.iso"
   iso_checksum_fedora_44_aarch64 = "sha256:${regex("(?m)^SHA256 \\(Fedora-Server-netinst-aarch64-44-[^)]+\\.iso\\) = ([0-9a-f]{64})", data.http.fedora_44_aarch64.body)[0]}"
+
+  iso_url_fedora_45_x86_64       = "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Server/x86_64/iso/Fedora-Server-netinst-x86_64-45-${var.fedora_point_release_45}.iso"
+  iso_checksum_fedora_45_x86_64  = "sha256:${regex("(?m)^SHA256 \\(Fedora-Server-netinst-x86_64-45-[^)]+\\.iso\\) = ([0-9a-f]{64})", data.http.fedora_45_x86_64.body)[0]}"
+  iso_url_fedora_45_aarch64      = "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Server/aarch64/iso/Fedora-Server-netinst-aarch64-45-${var.fedora_point_release_45}.iso"
+  iso_checksum_fedora_45_aarch64 = "sha256:${regex("(?m)^SHA256 \\(Fedora-Server-netinst-aarch64-45-[^)]+\\.iso\\) = ([0-9a-f]{64})", data.http.fedora_45_aarch64.body)[0]}"
 }
 
 # Dynamic checksum fetching — data sources evaluated before locals, so locals can reference .body
@@ -208,6 +227,14 @@ data "http" "fedora_44_x86_64" {
 
 data "http" "fedora_44_aarch64" {
   url = "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Server/aarch64/iso/Fedora-Server-44-${var.fedora_point_release_44}-aarch64-CHECKSUM"
+}
+
+data "http" "fedora_45_x86_64" {
+  url = "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Server/x86_64/iso/Fedora-Server-45-${var.fedora_point_release_45}-x86_64-CHECKSUM"
+}
+
+data "http" "fedora_45_aarch64" {
+  url = "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Server/aarch64/iso/Fedora-Server-45-${var.fedora_point_release_45}-aarch64-CHECKSUM"
 }
 
 variable "iso_url_kitten_10_x86_64" {
@@ -251,7 +278,7 @@ variable "boot_wait" {
   description = "Time to wait before typing boot command"
 
   type    = string
-  default = "10s"
+  default = "30s"
 }
 
 variable "cpus" {
@@ -317,6 +344,47 @@ variable "ovmf_vars" {
   default = "/usr/share/OVMF/OVMF_VARS_4M.fd"
 }
 
+# aarch64 QEMU knobs. The defaults reproduce the build on an arm64 host
+# (KVM, host CPU). On a host without an arm64 KVM (e.g. an x86_64 build
+# host) pass these to run the whole install under TCG full-system emulation:
+#   -var aarch64_accelerator=tcg -var aarch64_cpu_model=neoverse-v1,pauth-impdef=on
+#   -var aarch64_grub_hold=true -var aarch64_extra_kernel_args=console=ttyAMA0
+#   -var aarch64_console_log=<file>
+variable "aarch64_accelerator" {
+  description = "Packer 'accelerator' of the aarch64 GenericCloud sources: 'kvm' on an arm64 host, 'tcg' to emulate on any host"
+
+  type    = string
+  default = "kvm"
+}
+
+variable "aarch64_cpu_model" {
+  description = "QEMU CPU model of the aarch64 GenericCloud sources: 'host' under KVM; under TCG 'neoverse-v1,pauth-impdef=on' (pointer authentication, LSE and SVE but not FEAT_MOPS, whose emulation faults; with the cheap pointer-authentication algorithm)"
+
+  type    = string
+  default = "host"
+}
+
+variable "aarch64_console_log" {
+  description = "If set, capture the aarch64 guest's serial console (PL011, ttyAMA0) into this file"
+
+  type    = string
+  default = ""
+}
+
+variable "aarch64_extra_kernel_args" {
+  description = "Extra installer kernel arguments typed at the end of the aarch64 GenericCloud boot commands; empty on the arm64 host. The TCG build passes console=ttyAMA0 so anaconda's output reaches the captured serial console"
+
+  type    = string
+  default = ""
+}
+
+variable "aarch64_grub_hold" {
+  description = "Start the aarch64 GenericCloud boot commands with 90 s of once-a-second keypresses GRUB's menu ignores, then move to the plain Install entry. Under TCG the UEFI firmware needs an unpredictable time to reach GRUB; off on the arm64 host"
+
+  type    = bool
+  default = false
+}
+
 variable "aavmf_code" {
   description = "Path of AAVMF code file"
 
@@ -362,6 +430,22 @@ local "gencloud_boot_command_8_x86_64" {
   ]
 }
 
+# Prefix of the aarch64 GenericCloud boot commands when aarch64_grub_hold is
+# set (TCG). The emulated UEFI firmware takes an unpredictable time to reach
+# GRUB, so instead of guessing the moment press a key GRUB's menu ignores once
+# a second for 90 s from right after the VM starts: presses during the
+# firmware are ignored, the first one that reaches the menu stops its
+# countdown. Then move up from the ISO's default entry ("Test this media &
+# install", whose rd.live.check hashes the whole ISO for the better part of an
+# hour under emulation) to the plain "Install" entry; the "e" / "c" of the
+# commands below then act on that entry.
+local "aarch64_boot_prefix" {
+  expression = var.aarch64_grub_hold ? concat(
+    [for i in range(90) : "<spacebar><wait1>"],
+    ["<up><wait1>"],
+  ) : []
+}
+
 local "gencloud_boot_command_8_aarch64" {
   expression = [
     "c<wait>",
@@ -369,6 +453,7 @@ local "gencloud_boot_command_8_aarch64" {
     " inst.stage2=hd:LABEL=AlmaLinux-8-${local.os_ver_minor_8}-aarch64-dvd ro",
     " inst.text biosdevname=0 net.ifnames=0",
     " inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/almalinux-8.gencloud-aarch64.ks",
+    " ${var.aarch64_extra_kernel_args}",
     "<enter>",
     "initrd /images/pxeboot/initrd.img",
     "<enter>",
@@ -523,6 +608,7 @@ local "gencloud_boot_command_rocky_8_aarch64" {
     " inst.stage2=hd:LABEL=Rocky-8-${local.os_ver_minor_rocky_8}-aarch64-dvd ro",
     " inst.text biosdevname=0 net.ifnames=0",
     " inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/rockylinux-8.gencloud-aarch64.ks",
+    " ${var.aarch64_extra_kernel_args}",
     "<enter>",
     "initrd /images/pxeboot/initrd.img",
     "<enter>",
@@ -705,7 +791,7 @@ variable "gencloud_boot_command_fedora_43_x86_64" {
 
   type = list(string)
   default = [
-    "<wait30s>",
+    "<wait10s>",
     "c<wait>",
     "linux /images/pxeboot/vmlinuz biosdevname=0 net.ifnames=0 inst.text inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/fedora-43.gencloud-x86_64.ks<enter><wait>",
     "initrd /images/pxeboot/initrd.img<enter><wait>",
@@ -718,7 +804,7 @@ variable "gencloud_boot_command_fedora_43_aarch64" {
 
   type = list(string)
   default = [
-    "<wait30s>",
+    "<wait10s>",
     "c<wait>",
     "linux /images/pxeboot/vmlinuz biosdevname=0 net.ifnames=0 inst.text inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/fedora-43.gencloud-aarch64.ks<enter><wait>",
     "initrd /images/pxeboot/initrd.img<enter><wait>",
@@ -733,7 +819,7 @@ variable "gencloud_boot_command_fedora_44_x86_64" {
 
   type = list(string)
   default = [
-    "<wait30s>",
+    "<wait10s>",
     "c<wait>",
     "linux /images/pxeboot/vmlinuz biosdevname=0 net.ifnames=0 inst.text inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/fedora-44.gencloud-x86_64.ks<enter><wait>",
     "initrd /images/pxeboot/initrd.img<enter><wait>",
@@ -746,9 +832,38 @@ variable "gencloud_boot_command_fedora_44_aarch64" {
 
   type = list(string)
   default = [
-    "<wait30s>",
+    "<wait10s>",
     "c<wait>",
     "linux /images/pxeboot/vmlinuz biosdevname=0 net.ifnames=0 inst.text inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/fedora-44.gencloud-aarch64.ks<enter><wait>",
+    "initrd /images/pxeboot/initrd.img<enter><wait>",
+    "boot<enter>",
+  ]
+}
+
+# Fedora 45 boot commands
+
+variable "gencloud_boot_command_fedora_45_x86_64" {
+  description = "Boot command for Fedora 45 Generic Cloud x86_64"
+
+  type = list(string)
+  default = [
+    "<wait10s>",
+    "c<wait>",
+    "linux /images/pxeboot/vmlinuz biosdevname=0 net.ifnames=0 inst.text inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/fedora-45.gencloud-x86_64.ks<enter><wait>",
+    "initrd /images/pxeboot/initrd.img<enter><wait>",
+    "boot<enter>",
+  ]
+}
+
+variable "gencloud_boot_command_fedora_45_aarch64" {
+  description = "Boot command for Fedora 45 Generic Cloud AArch64"
+
+  type = list(string)
+
+  default = [
+    "<wait10s>",
+    "c<wait>",
+    "linux /images/pxeboot/vmlinuz biosdevname=0 net.ifnames=0 inst.text inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/fedora-45.gencloud-aarch64.ks<enter><wait>",
     "initrd /images/pxeboot/initrd.img<enter><wait>",
     "boot<enter>",
   ]
@@ -915,3 +1030,127 @@ locals {
   }
 }
 
+# Debian 11 (bullseye) cloud images bring the network up with ifupdown, i.e.
+# cloud-init's eni renderer, which cannot render the name match of the
+# network-config above: it would configure an interface literally named
+# "build" and the build never gets network. Ship no network-config for
+# Debian 11: on its first boot cloud-init falls back to DHCP on the first NIC
+# under its real name, which every renderer handles. The installed system is
+# configured by the target platform as for the other releases.
+locals {
+  debian_11_cloudimg_seed = {
+    for k, v in local.debian_cloudimg_seed : k => v if k != "network-config"
+  }
+}
+
+# The aarch64 GenericCloud boot commands as the gencloud templates use them:
+# the TCG prefix (empty on the arm64 host) plus the command, with the extra
+# installer arguments (empty on the arm64 host) typed before GRUB's Ctrl-X.
+# The 8 and Rocky 8 commands are GRUB command-line sequences that carry the
+# extra arguments on their "linux" line already.
+local "aarch64_gencloud_boot_command_8" {
+  expression = concat(local.aarch64_boot_prefix, local.gencloud_boot_command_8_aarch64)
+}
+
+local "aarch64_gencloud_boot_command_rocky_8" {
+  expression = concat(local.aarch64_boot_prefix, local.gencloud_boot_command_rocky_8_aarch64)
+}
+
+local "aarch64_gencloud_boot_command_9" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    slice(var.gencloud_boot_command_9_aarch64, 0, length(var.gencloud_boot_command_9_aarch64) - 1),
+    var.aarch64_extra_kernel_args != "" ? ["<spacebar>", var.aarch64_extra_kernel_args] : [],
+    [var.gencloud_boot_command_9_aarch64[length(var.gencloud_boot_command_9_aarch64) - 1]],
+  )
+}
+
+local "aarch64_gencloud_boot_command_10" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    slice(var.gencloud_boot_command_10_aarch64, 0, length(var.gencloud_boot_command_10_aarch64) - 1),
+    var.aarch64_extra_kernel_args != "" ? ["<spacebar>", var.aarch64_extra_kernel_args] : [],
+    [var.gencloud_boot_command_10_aarch64[length(var.gencloud_boot_command_10_aarch64) - 1]],
+  )
+}
+
+local "aarch64_gencloud_boot_command_kitten_10" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    slice(var.gencloud_boot_command_kitten_10_aarch64, 0, length(var.gencloud_boot_command_kitten_10_aarch64) - 1),
+    var.aarch64_extra_kernel_args != "" ? ["<spacebar>", var.aarch64_extra_kernel_args] : [],
+    [var.gencloud_boot_command_kitten_10_aarch64[length(var.gencloud_boot_command_kitten_10_aarch64) - 1]],
+  )
+}
+
+local "aarch64_gencloud_boot_command_rocky_9" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    slice(var.gencloud_boot_command_rocky_9_aarch64, 0, length(var.gencloud_boot_command_rocky_9_aarch64) - 1),
+    var.aarch64_extra_kernel_args != "" ? ["<spacebar>", var.aarch64_extra_kernel_args] : [],
+    [var.gencloud_boot_command_rocky_9_aarch64[length(var.gencloud_boot_command_rocky_9_aarch64) - 1]],
+  )
+}
+
+local "aarch64_gencloud_boot_command_rocky_10" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    slice(var.gencloud_boot_command_rocky_10_aarch64, 0, length(var.gencloud_boot_command_rocky_10_aarch64) - 1),
+    var.aarch64_extra_kernel_args != "" ? ["<spacebar>", var.aarch64_extra_kernel_args] : [],
+    [var.gencloud_boot_command_rocky_10_aarch64[length(var.gencloud_boot_command_rocky_10_aarch64) - 1]],
+  )
+}
+
+local "aarch64_gencloud_boot_command_centos_stream_9" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    slice(var.gencloud_boot_command_centos_stream_9_aarch64, 0, length(var.gencloud_boot_command_centos_stream_9_aarch64) - 1),
+    var.aarch64_extra_kernel_args != "" ? ["<spacebar>", var.aarch64_extra_kernel_args] : [],
+    [var.gencloud_boot_command_centos_stream_9_aarch64[length(var.gencloud_boot_command_centos_stream_9_aarch64) - 1]],
+  )
+}
+
+local "aarch64_gencloud_boot_command_centos_stream_10" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    slice(var.gencloud_boot_command_centos_stream_10_aarch64, 0, length(var.gencloud_boot_command_centos_stream_10_aarch64) - 1),
+    var.aarch64_extra_kernel_args != "" ? ["<spacebar>", var.aarch64_extra_kernel_args] : [],
+    [var.gencloud_boot_command_centos_stream_10_aarch64[length(var.gencloud_boot_command_centos_stream_10_aarch64) - 1]],
+  )
+}
+
+# Fedora types its whole kernel command line as one "linux" element ending
+# with the <enter>, so the extra installer arguments go in right before it.
+local "aarch64_gencloud_boot_command_fedora_43" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    var.aarch64_extra_kernel_args == "" ? var.gencloud_boot_command_fedora_43_aarch64 : [
+      for s in var.gencloud_boot_command_fedora_43_aarch64 :
+      can(regex("^linux ", s)) ? replace(s, "<enter><wait>", " ${var.aarch64_extra_kernel_args}<enter><wait>") : s
+    ],
+  )
+}
+
+# Fedora types its whole kernel command line as one "linux" element ending
+# with the <enter>, so the extra installer arguments go in right before it.
+local "aarch64_gencloud_boot_command_fedora_44" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    var.aarch64_extra_kernel_args == "" ? var.gencloud_boot_command_fedora_44_aarch64 : [
+      for s in var.gencloud_boot_command_fedora_44_aarch64 :
+      can(regex("^linux ", s)) ? replace(s, "<enter><wait>", " ${var.aarch64_extra_kernel_args}<enter><wait>") : s
+    ],
+  )
+}
+
+# Fedora types its whole kernel command line as one "linux" element ending
+# with the <enter>, so the extra installer arguments go in right before it.
+local "aarch64_gencloud_boot_command_fedora_45" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    var.aarch64_extra_kernel_args == "" ? var.gencloud_boot_command_fedora_45_aarch64 : [
+      for s in var.gencloud_boot_command_fedora_45_aarch64 :
+      can(regex("^linux ", s)) ? replace(s, "<enter><wait>", " ${var.aarch64_extra_kernel_args}<enter><wait>") : s
+    ],
+  )
+}

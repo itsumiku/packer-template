@@ -5,7 +5,7 @@ This project contains [Packer](https://www.packer.io) templates and tools for
 building Generic Cloud (OpenStack compatible) images for AlmaLinux, Rocky Linux,
 CentOS Stream, Fedora, Debian, and Ubuntu.
 
-Upstream: https://github.com/AlmaLinux/cloud-images [a79d9d0adc20f0b84853594ae322f65a7415efe2]
+Upstream: https://github.com/AlmaLinux/cloud-images [7269fc836d6a8758f744e0580d0f4b0386ebd0cf]
 
 ## Available Images
 
@@ -209,6 +209,20 @@ packer build -only=qemu.fedora_44_gencloud_x86_64 .
 packer build -only=qemu.fedora_44_gencloud_aarch64 .
 ```
 
+#### Fedora 45
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.fedora_45_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.fedora_45_gencloud_aarch64 .
+```
+
 
 ### Debian
 
@@ -331,12 +345,34 @@ Override variables via command line or `.auto.pkrvars.hcl` file:
 packer build -var gencloud_disk_size=10G -only=qemu.almalinux-9-gencloud-x86_64 .
 ```
 
+### Building the `AArch64` images on a host without arm64 KVM
+
+The aarch64 sources default to KVM with the host CPU, as before. On a host that has no arm64
+KVM (e.g. an x86_64 build host) the whole install can run under QEMU TCG full-system emulation
+instead. It is slow, expect hours per image:
+
+```sh
+packer build \
+  -var aarch64_accelerator=tcg \
+  -var aarch64_cpu_model=neoverse-v1,pauth-impdef=on \
+  -var aarch64_grub_hold=true \
+  -var aarch64_extra_kernel_args=console=ttyAMA0 \
+  -var aarch64_console_log=aarch64-console.log \
+  -var ssh_timeout=6h \
+  -only=qemu.almalinux-9-gencloud-aarch64 .
+```
+
+`aarch64_grub_hold` keeps the emulated firmware's GRUB menu open until the boot command is
+typed, `aarch64_console_log` tees the guest's serial console into a file, and the EL/Fedora
+aarch64 kickstarts remove the extra `console=ttyAMA0` argument from the installed system again,
+so the image is the same as a KVM build.
+
 ### Partition Layout
 
 | OS Family | Architecture | Partitions |
 | :--- | :---: | :--- |
-| RHEL family | `x86_64` | biosboot (1MB) + ESP (200MB) + /boot (512MB) + / |
-| RHEL family | `AArch64` | ESP (200MB) + /boot (512MB) + / |
+| RHEL family | `x86_64` | biosboot (1MB) + ESP (200MB) + /boot (1024MB) + / |
+| RHEL family | `AArch64` | ESP (200MB) + /boot (1024MB) + / |
 | Debian | both | Inherited from the official Debian Generic Cloud image |
 | Ubuntu | both | ESP (538MB) + / |
 
@@ -393,6 +429,7 @@ ovmf_vars = "/usr/share/qemu/ovmf-x86_64-smm-ms-vars.bin"
   * When building AlmaLinux 8 images, the Ansible version has to be `<= 2.16` for compatibility reasons.
 * [QEMU](https://www.qemu.org/)
 * [EDK II](https://github.com/tianocore/tianocore.github.io/wiki/OVMF) (for UEFI supported `x86_64` and all `AArch64` images)
+* `xorriso` or `mkisofs` (for the Debian and Ubuntu images: Packer creates their NoCloud seed ISO on the build host)
 
 
 ## FAQ:

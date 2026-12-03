@@ -23,7 +23,7 @@ cat > /tmp/partitions.ks <<EOF
 zerombr
 clearpart --all --initlabel
 part /boot/efi --fstype=efi --size=200
-part /boot --fstype=$fstype --size=512
+part /boot --fstype=$fstype --size=1024
 part / --fstype=$fstype --grow
 EOF
 %end
@@ -39,6 +39,16 @@ dracut-config-generic
 pciutils
 tar
 rsyslog-logrotate
+# Packages the image's Ansible provisioning also installs with dnf:
+# preinstalled here so they always come from the same repositories the
+# OS is installed from (as in the AlmaLinux kickstarts).
+cloud-utils-growpart
+jq
+nfs-utils
+qemu-guest-agent
+rsync
+tcpdump
+tuned
 -*firmware
 -dracut-config-rescue
 -firewalld
@@ -52,5 +62,32 @@ rsyslog-logrotate
 
 # permit root login via SSH with password authentication
 echo "PermitRootLogin yes" > /etc/ssh/sshd_config.d/01-permitrootlogin.conf
+
+# The TCG build (aarch64_accelerator=tcg) types console=ttyAMA0 into
+# the installer's GRUB command line (so anaconda's output goes to the
+# captured serial console), and anaconda copies the installer's console=
+# arguments into the installed boot loader configuration. Take it out again
+# so the image's kernel command line is the same as from an arm64 host, where
+# nothing is added and these two lines are no-ops.
+sed -i 's/ console=ttyAMA0//' /etc/default/grub
+grubby --update-kernel=ALL --remove-args="console=ttyAMA0"
+# The serial console= argument also makes anaconda switch GRUB to a serial
+# terminal in /etc/default/grub (GRUB_TERMINAL="serial console" plus
+# GRUB_SERIAL_COMMAND); put back the default an arm64-host build gets, so a
+# later grub2-mkconfig does not pick it up. No-op on the arm64 host.
+if grep -q '^GRUB_SERIAL_COMMAND=' /etc/default/grub; then
+  sed -i -e '/^GRUB_SERIAL_COMMAND=/d' \
+    -e 's/^GRUB_TERMINAL="serial console"$/GRUB_TERMINAL_OUTPUT="console"/' /etc/default/grub
+fi
+# anaconda generated grub.cfg before this ran, with the serial terminal and
+# console=ttyAMA0 in its fallback kernelopts: regenerate it from the cleaned
+# defaults. (EL9+ keeps the real file in /boot/grub2, the one on the ESP is a
+# stub that loads it; EL8 keeps the real one on the ESP.)
+cfg=/boot/grub2/grub.cfg
+efi_cfg=/boot/efi/EFI/rocky/grub.cfg
+[ -f "${efi_cfg}" ] && ! grep -q configfile "${efi_cfg}" && cfg=${efi_cfg}
+if grep -qE ' console=ttyAMA0|terminal_output serial' "${cfg}" 2>/dev/null; then
+  grub2-mkconfig -o "${cfg}"
+fi
 
 %end

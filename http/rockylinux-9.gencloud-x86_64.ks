@@ -23,8 +23,8 @@ done
 parted -s -a optimal /dev/sda -- mklabel gpt
 parted -s -a optimal /dev/sda -- mkpart biosboot 1MiB 2MiB set 1 bios_grub on
 parted -s -a optimal /dev/sda -- mkpart '"EFI System Partition"' fat32 2MiB 202MiB set 2 esp on
-parted -s -a optimal /dev/sda -- mkpart boot $fstype 202MiB 734MiB
-parted -s -a optimal /dev/sda -- mkpart root $fstype 734MiB 100%
+parted -s -a optimal /dev/sda -- mkpart boot $fstype 202MiB 1226MiB
+parted -s -a optimal /dev/sda -- mkpart root $fstype 1226MiB 100%
 
 cat > /tmp/partitions.ks <<EOF
 part biosboot --fstype=biosboot --onpart=sda1
@@ -46,6 +46,16 @@ grub2-pc
 pciutils
 tar
 rsyslog-logrotate
+# Packages the image's Ansible provisioning also installs with dnf:
+# preinstalled here so they always come from the same repositories the
+# OS is installed from (as in the AlmaLinux kickstarts).
+cloud-utils-growpart
+jq
+nfs-utils
+qemu-guest-agent
+rsync
+tcpdump
+tuned
 -*firmware
 -dracut-config-rescue
 -firewalld

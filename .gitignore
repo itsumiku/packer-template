@@ -25,6 +25,7 @@ venv
 
 # Claude Code
 .claude/
+.zcode/
 
 # Screenshots
 Snipaste_*.png

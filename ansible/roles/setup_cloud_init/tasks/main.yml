@@ -12,10 +12,21 @@
       - cloud-init
       - cloud-guest-utils
       - netplan.io
-      - systemd-resolved
     state: present
     install_recommends: false
   when: ansible_facts.pkg_mgr == 'apt'
+
+- name: Install systemd-resolved (apt)
+  # Debian 11 (bullseye) has no systemd-resolved package: the service ships
+  # as part of its systemd package, and the enable step below covers it.
+  ansible.builtin.apt:
+    name:
+      - systemd-resolved
+    state: present
+    install_recommends: false
+  when:
+    - ansible_facts.pkg_mgr == 'apt'
+    - ansible_facts.distribution != 'Debian' or ansible_facts.distribution_major_version | int >= 12
 
 - name: Enable cloud-init services
   service:
