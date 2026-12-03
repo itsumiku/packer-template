@@ -71,8 +71,8 @@
   changed_when: false
 
 - name: Get version of installed kernel # noqa: command-instead-of-module
-  ansible.builtin.command:
-    cmd: rpm -qa --queryformat "%{VERSION}-%{RELEASE}.%{ARCH}" kernel | tail -1
+  ansible.builtin.shell:
+    cmd: rpm -qa --queryformat "%{VERSION}-%{RELEASE}.%{ARCH}\n" kernel | sort -V | tail -n 1
   register: kernel_ver
   changed_when: false
 

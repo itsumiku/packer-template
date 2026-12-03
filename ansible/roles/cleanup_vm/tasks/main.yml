@@ -1,10 +1,21 @@
 ---
-- name: Remove older versions kernel and other packages
+- name: Remove older versions kernel and other packages (dnf)
   ansible.builtin.command: dnf -y remove --oldinstallonly
   register: removeoldoutput
   changed_when: removeoldoutput.rc == 0
   ignore_errors: yes
   when: ansible_facts.pkg_mgr == 'dnf'
+
+- name: Remove older versions kernel and other packages (dnf5)
+  ansible.builtin.shell: |
+    old=$(dnf repoquery --installonly --latest-limit=-1 -q)
+    if [ -n "$old" ]; then
+      dnf -y remove $old
+    fi
+  register: removeoldoutput_dnf5
+  changed_when: removeoldoutput_dnf5.rc == 0
+  ignore_errors: yes
+  when: ansible_facts.pkg_mgr == 'dnf5'
 
 - name: Remove older versions kernel and other packages (apt)
   ansible.builtin.command: apt-get autoremove --purge -y
@@ -15,7 +26,14 @@
 
 - name: Remove Ubuntu generic kernel and firmware packages
   ansible.builtin.shell: |
-    apt-get purge -y 'linux-generic*' 'linux-headers-generic*' 'linux-image-generic*' 'linux-modules-extra-*' linux-firmware || true
+    apt-get purge -y 'linux-headers-generic*' 'linux-modules-extra-*' linux-firmware || true
+    # Only purge linux-generic / linux-image-generic if another non-generic
+    # kernel image (e.g. linux-image-*-kvm) is installed, so we never leave
+    # the image without a bootable kernel.
+    if dpkg-query -W -f='${db:Status-Status} ${Package}\n' 'linux-image-[0-9]*' 2>/dev/null \
+      | awk '$1 == "installed" {print $2}' | grep -qv -- '-generic$'; then
+      apt-get purge -y 'linux-generic*' 'linux-image-generic*' || true
+    fi
   when: ansible_facts.distribution == 'Ubuntu'
 
 - name: Autopurge removed APT packages
@@ -138,7 +156,7 @@
 
 - name: Delete DNF cache
   command: dnf clean all
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Delete APT cache
   command: apt-get clean
@@ -153,7 +171,7 @@
     paths: /var/lib/dnf
     patterns: "history*"
   register: dnf_history
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Reset DNF history
   ansible.builtin.file:
@@ -162,7 +180,7 @@
   loop: "{{ dnf_history.files }}"
   loop_control:
     label: "{{ item.path }}"
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Find temporary files
   find:
@@ -205,7 +223,7 @@
   loop:
     - /root/anaconda-ks.cfg
     - /root/original-ks.cfg
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Truncate RHEL log files
   command: "truncate -s 0 {{ item }}"
@@ -221,7 +239,7 @@
     - /var/log/messages
     - /var/log/secure
     - /var/log/spooler
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Truncate Debian log files
   command: "truncate -s 0 {{ item }}"
@@ -276,21 +294,39 @@
     label: "{{ item.path }}"
   when: ansible_facts.pkg_mgr == 'apt'
 
-- name: Find Ubuntu build-time netplan configuration files
+- name: Find APT build-time netplan configuration files
   ansible.builtin.find:
     paths: /etc/netplan
     patterns: "*.yaml"
-  register: ubuntu_netplan_files
-  when: ansible_facts.distribution == 'Ubuntu'
+  register: apt_netplan_files
+  failed_when: false
+  when: ansible_facts.pkg_mgr == 'apt'
 
-- name: Remove Ubuntu build-time netplan configuration files
+- name: Remove APT build-time netplan configuration files
   ansible.builtin.file:
     path: "{{ item.path }}"
     state: absent
-  loop: "{{ ubuntu_netplan_files.files }}"
+  loop: "{{ apt_netplan_files.files | default([]) }}"
   loop_control:
     label: "{{ item.path }}"
-  when: ansible_facts.distribution == 'Ubuntu'
+  when: ansible_facts.pkg_mgr == 'apt'
+
+- name: Find APT build-time systemd-networkd cloud-init files
+  ansible.builtin.find:
+    paths: /etc/systemd/network
+    patterns: "10-cloud-init-*"
+  register: apt_networkd_files
+  failed_when: false
+  when: ansible_facts.pkg_mgr == 'apt'
+
+- name: Remove APT build-time systemd-networkd cloud-init files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ apt_networkd_files.files | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: ansible_facts.pkg_mgr == 'apt'
 
 - name: Remove RHEL log folders
   file:
@@ -304,7 +340,7 @@
     - /etc/hostname
     - /etc/machine-info
     - /var/lib/systemd/credential.secret
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Remove Debian log folders
   file:
@@ -341,7 +377,7 @@
     state: absent
 
 - name: Disable root SSH login via password
-  when: ansible_facts.pkg_mgr == 'dnf' and ansible_facts['distribution_major_version'] | int >= 9
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5'] and ansible_facts['distribution_major_version'] | int >= 9
   file:
     path: /etc/ssh/sshd_config.d/01-permitrootlogin.conf
     state: absent
@@ -355,6 +391,8 @@
     # Left over from the cloud image build seed (see the NoCloud seeds in
     # variables.pkr.hcl); without it root may log in over SSH with a password.
     - /etc/ssh/sshd_config.d/99-packer-root-login.conf
+    # Generated by cloud-init from ssh_pwauth: true in the build seed.
+    - /etc/ssh/sshd_config.d/50-cloud-init.conf
 
 - name: Remove installer user
   ansible.builtin.user:
@@ -372,7 +410,7 @@
   when: ansible_facts.distribution == item.distribution
 
 - name: Fill free space with zeroes
-  shell: dd if=/dev/zero of=/zeroed_file bs=1M oflag=direct || rm -f /zeroed_file
+  shell: dd if=/dev/zero of=/zeroed_file bs=1M oflag=direct || true; rm -f /zeroed_file
 
 - name: Detect swap partition
   command: grep -oP '^/dev/[\w-]+' /proc/swaps
@@ -402,9 +440,9 @@
   command: sync
 
 - name: Clear shell history
-  shell: bash -c "history -c"
-  args:
-    executable: /bin/bash
+  ansible.builtin.file:
+    path: /root/.bash_history
+    state: absent
 
 - name: Check if WALinuxAgent is installed
   stat:
@@ -427,14 +465,14 @@
     name: NetworkManager.service
     state: stopped
   failed_when: false
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Find NetworkManager runtime state files
   ansible.builtin.find:
     paths: /var/lib/NetworkManager
     file_type: any
   register: networkmanager_state_files
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Delete found NetworkManager runtime state files
   ansible.builtin.file:
@@ -443,4 +481,4 @@
   loop: "{{ networkmanager_state_files.files }}"
   loop_control:
     label: "{{ item.path }}"
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']

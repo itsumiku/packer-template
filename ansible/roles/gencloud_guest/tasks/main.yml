@@ -1,14 +1,22 @@
 ---
+- name: Check if /etc/sysconfig/kernel exists
+  ansible.builtin.stat:
+    path: /etc/sysconfig/kernel
+  register: sysconfig_kernel
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
+
 - name: Set default kernel package type to kernel
   ansible.builtin.replace:
     path: /etc/sysconfig/kernel
     regexp: "^(DEFAULTKERNEL=).*$"
     replace: "\\1kernel"
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when:
+    - ansible_facts.pkg_mgr in ['dnf', 'dnf5']
+    - sysconfig_kernel.stat.exists
 
 # https://bugzilla.redhat.com/show_bug.cgi?id=1849082#c7
 - name: Enabled Xen Project PVHVM drivers only on x86_64
-  when: ansible_facts['architecture'] == 'x86_64' and ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts['architecture'] == 'x86_64' and ansible_facts.pkg_mgr in ['dnf', 'dnf5']
   block:
     - name: Create a configuration for dracut
       ansible.builtin.lineinfile:
@@ -42,7 +50,7 @@
       - tcpdump
       - tuned
     state: present
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Install additional packages (apt)
   ansible.builtin.apt:
@@ -58,27 +66,29 @@
     name: tuned.service
     enabled: true
     state: started
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Get current TuneD profile
   ansible.builtin.command:
     cmd: tuned-adm active
   register: tuned_adm_active
   changed_when: false
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Test if TuneD profile is active
   ansible.builtin.assert:
     that: "tuned_adm_active.stdout is search('virtual-guest')"
     fail_msg: Configured active profile is not same as current one
     success_msg: The configured TuneD profile is current
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Configure cloud console kernel arguments (Debian)
   ansible.builtin.lineinfile:
     path: /etc/default/grub
     regexp: '^GRUB_CMDLINE_LINUX_DEFAULT='
-    line: 'GRUB_CMDLINE_LINUX_DEFAULT="nomodeset console=tty0 console=ttyS0,115200n8"'
+    line: >-
+      GRUB_CMDLINE_LINUX_DEFAULT="nomodeset console=tty0 console={{
+      'ttyAMA0' if ansible_facts['architecture'] == 'aarch64' else 'ttyS0' }},115200n8"
   when: ansible_facts.distribution == 'Debian'
 
 - name: Regenerate GRUB configuration (apt)
@@ -89,7 +99,7 @@
 
 
 - name: Regenerate all initramfs images (dracut)
-  when: ansible_facts['architecture'] != 'x86_64' and ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts['architecture'] != 'x86_64' and ansible_facts.pkg_mgr in ['dnf', 'dnf5']
   ansible.builtin.command:
     cmd: dracut -f --regenerate-all
   changed_when: true

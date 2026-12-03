@@ -41,6 +41,7 @@ reboot --eject
 %packages --exclude-weakdeps --inst-langs=en
 python3
 python3-dnf
+python3-libdnf5
 dracut-config-generic
 grub2-pc
 pciutils

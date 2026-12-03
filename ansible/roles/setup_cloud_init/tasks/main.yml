@@ -4,7 +4,7 @@
       - cloud-init
       - cloud-utils-growpart
       - dracut-config-generic
-  when: ansible_facts.pkg_mgr == 'dnf'
+  when: ansible_facts.pkg_mgr in ['dnf', 'dnf5']
 
 - name: Install cloud-init (apt)
   apt:
@@ -55,16 +55,6 @@
     regexp: '^(\s+name:).*$'
     replace: "\\1 {{ cloud_init_user }}"
   when: cloud_init_user | length > 0
-
-- name: Configure APT cloud-init fallback networking
-  ansible.builtin.copy:
-    dest: /etc/cloud/cloud.cfg.d/90-pve-cloud-init.cfg
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      disable_fallback_netcfg: true
-  when: ansible_facts.pkg_mgr == 'apt'
 
 - name: Configure Debian cloud-init netplan renderer
   ansible.builtin.copy:

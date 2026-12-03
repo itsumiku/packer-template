@@ -88,7 +88,7 @@ build {
       "ANSIBLE_REMOTE_TEMP=/tmp",
       "ANSIBLE_SSH_TRANSFER_METHOD=scp",
       "ANSIBLE_SCP_EXTRA_ARGS=-O",
-      "PATH=/tmp/ansible-venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "PATH=${local.ansible_path}",
     ]
   }
 }

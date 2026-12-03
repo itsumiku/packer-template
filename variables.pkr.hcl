@@ -330,6 +330,17 @@ variable "qemu_binary" {
   default = null
 }
 
+variable "host_path" {
+  description = "Host PATH environment variable preserved for Ansible provisioner"
+
+  type    = string
+  default = env("PATH")
+}
+
+locals {
+  ansible_path = "/tmp/ansible-venv/bin:${var.host_path != "" ? var.host_path : "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}"
+}
+
 variable "ovmf_code" {
   description = "Path of OVMF code file"
 
@@ -938,7 +949,7 @@ locals {
 # Codenames: jammy (22.04), noble (24.04), resolute (26.04)
 
 locals {
-  ubuntu_2204_cloudimg_url_x86_64       = "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64-disk-kvm.img"
+  ubuntu_2204_cloudimg_url_x86_64       = "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64.img"
   ubuntu_2204_cloudimg_checksum_x86_64  = "file:https://cloud-images.ubuntu.com/releases/22.04/release/SHA256SUMS"
   ubuntu_2204_cloudimg_url_aarch64      = "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-arm64.img"
   ubuntu_2204_cloudimg_checksum_aarch64 = "file:https://cloud-images.ubuntu.com/releases/22.04/release/SHA256SUMS"
