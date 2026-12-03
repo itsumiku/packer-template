@@ -11,14 +11,25 @@
     name:
       - cloud-init
       - cloud-guest-utils
-      - netplan.io
     state: present
+    update_cache: true
     install_recommends: false
   when: ansible_facts.pkg_mgr == 'apt'
 
+- name: Install netplan.io (apt)
+  # Debian 11 (bullseye) uses ifupdown (eni) rather than netplan.
+  ansible.builtin.apt:
+    name:
+      - netplan.io
+    state: present
+    install_recommends: false
+  when:
+    - ansible_facts.pkg_mgr == 'apt'
+    - ansible_facts.distribution != 'Debian' or ansible_facts.distribution_major_version | int >= 12
+
 - name: Install systemd-resolved (apt)
-  # Debian 11 (bullseye) has no systemd-resolved package: the service ships
-  # as part of its systemd package, and the enable step below covers it.
+  # Debian 11 (bullseye) and Ubuntu < 22.10 have no standalone systemd-resolved
+  # package: the service ships as part of systemd, and the enable step below covers it.
   ansible.builtin.apt:
     name:
       - systemd-resolved
@@ -27,6 +38,7 @@
   when:
     - ansible_facts.pkg_mgr == 'apt'
     - ansible_facts.distribution != 'Debian' or ansible_facts.distribution_major_version | int >= 12
+    - ansible_facts.distribution != 'Ubuntu' or ansible_facts.distribution_version is version('22.10', '>=')
 
 - name: Enable cloud-init services
   service:

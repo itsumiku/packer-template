@@ -19,7 +19,8 @@ source "qemu" "debian_12_gencloud_x86_64" {
   disk_compression   = true
   format             = "qcow2"
   headless           = var.headless
-  machine_type       = "q35"
+  # Debian 12 cloud-amd64 omits ahci.ko, so q35 SATA cidata CD-ROM is invisible
+  machine_type       = "pc"
   memory             = var.memory_x86_64
   net_device         = "virtio-net"
   qemu_binary        = var.qemu_binary

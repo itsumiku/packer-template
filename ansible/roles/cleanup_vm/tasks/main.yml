@@ -19,6 +19,8 @@
 
 - name: Remove older versions kernel and other packages (apt)
   ansible.builtin.command: apt-get autoremove --purge -y
+  environment:
+    DEBIAN_FRONTEND: noninteractive
   register: removeoldoutput_apt
   changed_when: removeoldoutput_apt.rc == 0
   ignore_errors: yes
@@ -34,10 +36,14 @@
       | awk '$1 == "installed" {print $2}' | grep -qv -- '-generic$'; then
       apt-get purge -y 'linux-generic*' 'linux-image-generic*' || true
     fi
+  environment:
+    DEBIAN_FRONTEND: noninteractive
   when: ansible_facts.distribution == 'Ubuntu'
 
 - name: Autopurge removed APT packages
   ansible.builtin.command: apt-get autopurge -y
+  environment:
+    DEBIAN_FRONTEND: noninteractive
   register: autopurgeoutput_apt
   changed_when: autopurgeoutput_apt.rc == 0
   ignore_errors: yes
@@ -61,6 +67,8 @@
         printf '%s\n' "$sim" | grep -qF "Remv $keep " || apt-get -y autoremove --purge
       fi
     fi
+  environment:
+    DEBIAN_FRONTEND: noninteractive
   when: ansible_facts.pkg_mgr == 'apt'
   ignore_errors: yes
 

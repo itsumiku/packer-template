@@ -1046,11 +1046,34 @@ locals {
 # network-config above: it would configure an interface literally named
 # "build" and the build never gets network. Ship no network-config for
 # Debian 11: on its first boot cloud-init falls back to DHCP on the first NIC
-# under its real name, which every renderer handles. The installed system is
-# configured by the target platform as for the other releases.
+# under its real name, which every renderer handles.
+# Additionally, Debian 11 ships cloud-init 20.4.1 (which uses chpasswd.list
+# rather than chpasswd.users), and bullseye-security has moved to
+# archive.debian.org.
 locals {
   debian_11_cloudimg_seed = {
-    for k, v in local.debian_cloudimg_seed : k => v if k != "network-config"
+    "meta-data" = <<-EOF
+      instance-id: packer-debian-cloudimg
+      local-hostname: debian
+    EOF
+    "user-data" = <<-EOF
+      #cloud-config
+      disable_root: false
+      ssh_pwauth: true
+      chpasswd:
+        expire: false
+        list: |
+          root:${var.gencloud_ssh_password}
+      write_files:
+        - path: /etc/ssh/sshd_config.d/99-packer-root-login.conf
+          content: |
+            PermitRootLogin yes
+      runcmd:
+        - [ sh, -c, "sed -i -E 's|https?://security\\.debian\\.org/debian-security|http://archive.debian.org/debian-security|g' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true" ]
+        - [ systemctl, unmask, ssh.service ]
+        - [ systemctl, enable, ssh.service ]
+        - [ systemctl, restart, ssh.service ]
+    EOF
   }
 }
 

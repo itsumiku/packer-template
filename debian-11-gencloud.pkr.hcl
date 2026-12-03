@@ -19,7 +19,8 @@ source "qemu" "debian_11_gencloud_x86_64" {
   disk_compression   = true
   format             = "qcow2"
   headless           = var.headless
-  machine_type       = "q35"
+  # Debian 11 cloud-amd64 omits ahci.ko, so q35 SATA cidata CD-ROM is invisible
+  machine_type       = "pc"
   memory             = var.memory_x86_64
   net_device         = "virtio-net"
   qemu_binary        = var.qemu_binary
@@ -77,7 +78,6 @@ build {
     "source.qemu.debian_11_gencloud_aarch64",
   ]
 
-  # NOTE: Debian 11 (bullseye) ships OpenSSH 8.4 which does not support the -O flag for SCP
   provisioner "ansible" {
     galaxy_file          = "./ansible/requirements.yml"
     galaxy_force_install = true
@@ -88,6 +88,7 @@ build {
       "ANSIBLE_PIPELINING=True",
       "ANSIBLE_REMOTE_TEMP=/tmp",
       "ANSIBLE_SSH_TRANSFER_METHOD=scp",
+      "ANSIBLE_SCP_EXTRA_ARGS=-O",
       "PATH=${local.ansible_path}",
     ]
   }
