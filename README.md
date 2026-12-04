@@ -3,7 +3,8 @@
 
 This project contains [Packer](https://www.packer.io) templates and tools for
 building Generic Cloud (OpenStack compatible) images for AlmaLinux, Rocky Linux,
-CentOS Stream, Fedora, Debian, and Ubuntu.
+Oracle Linux, CentOS Stream, Fedora, Debian, Ubuntu, openSUSE, Alpine Linux,
+and FreeBSD.
 
 Upstream: https://github.com/AlmaLinux/cloud-images [7269fc836d6a8758f744e0580d0f4b0386ebd0cf]
 
@@ -13,10 +14,14 @@ Upstream: https://github.com/AlmaLinux/cloud-images [7269fc836d6a8758f744e0580d0
 | :---: | :---: | :---: |
 | AlmaLinux OS | `x86_64` `AArch64` | https://wiki.almalinux.org/cloud/Generic-cloud.html |
 | Rocky Linux | `x86_64` `AArch64` | https://rockylinux.org/cloud-images |
+| Oracle Linux | `x86_64` `AArch64` | https://yum.oracle.com/oracle-linux-isos.html |
 | CentOS Stream | `x86_64` `AArch64` | https://www.centos.org/centos-stream/ |
 | Fedora | `x86_64` `AArch64` | https://fedoraproject.org/cloud/download |
 | Debian | `x86_64` `AArch64` | https://www.debian.org/distrib/ |
 | Ubuntu | `x86_64` `AArch64` | https://ubuntu.com/download/server |
+| openSUSE | `x86_64` `AArch64` | https://get.opensuse.org/ |
+| Alpine Linux | `x86_64` `AArch64` | https://alpinelinux.org/cloud/ |
+| FreeBSD | `x86_64` `AArch64` | https://download.freebsd.org/releases/VM-IMAGES/ |
 
 
 ## CI/CD Workflows
@@ -146,10 +151,102 @@ packer build -only=qemu.rockylinux-10-gencloud-aarch64 .
 ```
 
 
+### Oracle Linux
+
+
+#### Oracle Linux 8
+
+`x86_64` Unified Boot (BIOS and UEFI):
+
+```sh
+packer build -only=qemu.oraclelinux-8-gencloud-x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.oraclelinux-8-gencloud-aarch64 .
+```
+
+#### Oracle Linux 9
+
+`x86_64` Unified Boot (BIOS and UEFI):
+
+```sh
+packer build -only=qemu.oraclelinux-9-gencloud-x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.oraclelinux-9-gencloud-aarch64 .
+```
+
+#### Oracle Linux 10
+
+`x86_64` Unified Boot (BIOS and UEFI):
+
+```sh
+packer build -only=qemu.oraclelinux-10-gencloud-x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.oraclelinux-10-gencloud-aarch64 .
+```
+
+
 ### CentOS Stream
 
 
-#### CentOS Stream 9
+#### Oracle Linux
+
+
+#### Oracle Linux 8
+
+`x86_64` Unified Boot (BIOS and UEFI):
+
+```sh
+packer build -only=qemu.oraclelinux-8-gencloud-x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.oraclelinux-8-gencloud-aarch64 .
+```
+
+#### Oracle Linux 9
+
+`x86_64` Unified Boot (BIOS and UEFI):
+
+```sh
+packer build -only=qemu.oraclelinux-9-gencloud-x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.oraclelinux-9-gencloud-aarch64 .
+```
+
+#### Oracle Linux 10
+
+`x86_64` Unified Boot (BIOS and UEFI):
+
+```sh
+packer build -only=qemu.oraclelinux-10-gencloud-x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.oraclelinux-10-gencloud-aarch64 .
+```
+
+
+### CentOS Stream 9
 
 `x86_64`:
 
@@ -163,7 +260,53 @@ packer build -only=qemu.centos_stream_9_gencloud_x86_64 .
 packer build -only=qemu.centos_stream_9_gencloud_aarch64 .
 ```
 
-#### CentOS Stream 10
+#### Oracle Linux
+
+
+#### Oracle Linux 8
+
+`x86_64` Unified Boot (BIOS and UEFI):
+
+```sh
+packer build -only=qemu.oraclelinux-8-gencloud-x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.oraclelinux-8-gencloud-aarch64 .
+```
+
+#### Oracle Linux 9
+
+`x86_64` Unified Boot (BIOS and UEFI):
+
+```sh
+packer build -only=qemu.oraclelinux-9-gencloud-x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.oraclelinux-9-gencloud-aarch64 .
+```
+
+#### Oracle Linux 10
+
+`x86_64` Unified Boot (BIOS and UEFI):
+
+```sh
+packer build -only=qemu.oraclelinux-10-gencloud-x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.oraclelinux-10-gencloud-aarch64 .
+```
+
+
+### CentOS Stream 10
 
 `x86_64`:
 
@@ -330,6 +473,156 @@ packer build -only=qemu.ubuntu_26_04_gencloud_aarch64 .
 ```
 
 
+### openSUSE
+
+openSUSE GenericCloud images are customized from official openSUSE Minimal-VM Cloud images
+using a temporary NoCloud seed for build-time SSH access.
+
+#### openSUSE Leap 15.6
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.opensuse_leap_15_6_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.opensuse_leap_15_6_gencloud_aarch64 .
+```
+
+#### openSUSE Leap 16.0
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.opensuse_leap_16_0_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.opensuse_leap_16_0_gencloud_aarch64 .
+```
+
+#### openSUSE Leap 16.1
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.opensuse_leap_16_1_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.opensuse_leap_16_1_gencloud_aarch64 .
+```
+
+#### openSUSE Tumbleweed
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.opensuse_tumbleweed_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.opensuse_tumbleweed_gencloud_aarch64 .
+```
+
+
+### Alpine Linux
+
+Alpine Linux GenericCloud images are customized from official Alpine Cloud Images
+(`cloudinit` flavor) using a temporary NoCloud seed. Alpine UEFI images are not
+Secure Boot signed, so build `x86_64` with non-enrolled OVMF VARS (such as the default
+`OVMF_VARS_4M.fd`, not `OVMF_VARS_4M.ms.fd`).
+
+#### Alpine Linux 3.23
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.alpine_3_23_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.alpine_3_23_gencloud_aarch64 .
+```
+
+#### Alpine Linux 3.24
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.alpine_3_24_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.alpine_3_24_gencloud_aarch64 .
+```
+
+#### Alpine Linux 3.25
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.alpine_3_25_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.alpine_3_25_gencloud_aarch64 .
+```
+
+
+### FreeBSD
+
+FreeBSD GenericCloud images are customized from official FreeBSD `BASIC-CLOUDINIT`
+(UFS) `.qcow2.xz` VM images, which Packer decompresses automatically and configures
+via a temporary NoCloud seed for `nuageinit`. Cleanup restores `/etc/ssh/sshd_config`
+and recreates `/firstboot` so `nuageinit` and `growfs` run on first boot. FreeBSD
+`loader.efi` is not Secure Boot signed, so build `x86_64` with non-enrolled OVMF VARS
+(such as the default `OVMF_VARS_4M.fd`, not `OVMF_VARS_4M.ms.fd`).
+
+#### FreeBSD 14
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.freebsd_14_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.freebsd_14_gencloud_aarch64 .
+```
+
+#### FreeBSD 15
+
+`x86_64`:
+
+```sh
+packer build -only=qemu.freebsd_15_gencloud_x86_64 .
+```
+
+`AArch64`:
+
+```sh
+packer build -only=qemu.freebsd_15_gencloud_aarch64 .
+```
+
+
 ## Configuration
 
 ### Key Packer Variables
@@ -337,6 +630,7 @@ packer build -only=qemu.ubuntu_26_04_gencloud_aarch64 .
 | Variable | Default | Description |
 | :--- | :---: | :--- |
 | `gencloud_disk_size` | `5G` | Virtual disk size for the build VM |
+| `freebsd_disk_size` | `7G` | Virtual disk size for FreeBSD build VMs (base image is ~6.03 GiB) |
 | `gencloud_ssh_username` | `root` | SSH username for Ansible provisioning |
 
 Override variables via command line or `.auto.pkrvars.hcl` file:
@@ -375,6 +669,9 @@ so the image is the same as a KVM build.
 | RHEL family | `AArch64` | ESP (200MB) + /boot (1024MB) + / |
 | Debian | both | Inherited from the official Debian Generic Cloud image |
 | Ubuntu | both | ESP (538MB) + / |
+| openSUSE | both | Inherited from the official openSUSE Minimal-VM Cloud image |
+| Alpine Linux | both | Inherited from the official Alpine Cloud image (UEFI / Limine) |
+| FreeBSD | both | Inherited from the official FreeBSD BASIC-CLOUDINIT (UFS) VM image |
 
 
 ## HOW TOs
@@ -429,7 +726,7 @@ ovmf_vars = "/usr/share/qemu/ovmf-x86_64-smm-ms-vars.bin"
   * When building AlmaLinux 8 images, the Ansible version has to be `<= 2.16` for compatibility reasons.
 * [QEMU](https://www.qemu.org/)
 * [EDK II](https://github.com/tianocore/tianocore.github.io/wiki/OVMF) (for UEFI supported `x86_64` and all `AArch64` images)
-* `xorriso` or `mkisofs` (for the Debian and Ubuntu images: Packer creates their NoCloud seed ISO on the build host)
+* `xorriso` or `mkisofs` (for cloud-image templates — Debian, Ubuntu, openSUSE, Alpine Linux, and FreeBSD: Packer creates their NoCloud seed ISO on the build host)
 
 
 ## FAQ:

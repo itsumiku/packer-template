@@ -3,9 +3,13 @@ dependencies:
   # - role: almalinux.ci.disable_firstboot
   - role: "setup_cloud_init"
     cloud_init_user: >-
-      {{ (ansible_facts['distribution'] == 'Rocky')     | ternary('rocky',
-         (ansible_facts['distribution'] == 'CentOS')    | ternary('centos',
-         (ansible_facts['distribution'] == 'Fedora')    | ternary('fedora',
-         (ansible_facts['distribution'] == 'Debian')    | ternary('debian',
-         (ansible_facts['distribution'] == 'Ubuntu')    | ternary('ubuntu',
-         'almalinux'))))) }}
+      {{ (ansible_facts['distribution'] == 'Rocky')                                      | ternary('rocky',
+         (ansible_facts['distribution'] == 'CentOS')                                     | ternary('centos',
+         (ansible_facts['distribution'] == 'Fedora')                                     | ternary('fedora',
+         (ansible_facts['distribution'] == 'OracleLinux')                                | ternary('cloud-user',
+         (ansible_facts['distribution'] == 'Debian')                                     | ternary('debian',
+         (ansible_facts['distribution'] == 'Ubuntu')                                     | ternary('ubuntu',
+         (ansible_facts['distribution'] in ['openSUSE', 'openSUSE Leap', 'openSUSE Tumbleweed']) | ternary('opensuse',
+         (ansible_facts['distribution'] == 'Alpine')                                     | ternary('alpine',
+         (ansible_facts['distribution'] == 'FreeBSD')                                    | ternary('freebsd',
+         'almalinux'))))))))) }}

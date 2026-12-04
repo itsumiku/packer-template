@@ -13,6 +13,8 @@
   when:
     - ansible_facts.pkg_mgr in ['dnf', 'dnf5']
     - sysconfig_kernel.stat.exists
+    # Oracle Linux on AArch64 ships only UEK (kernel-uek), not RHCK (kernel).
+    - not (ansible_facts.distribution == 'OracleLinux' and ansible_facts['architecture'] == 'aarch64')
 
 # https://bugzilla.redhat.com/show_bug.cgi?id=1849082#c7
 - name: Enabled Xen Project PVHVM drivers only on x86_64
@@ -60,6 +62,60 @@
     update_cache: true
     install_recommends: false
   when: ansible_facts.pkg_mgr == 'apt'
+
+- name: Install additional packages (zypper)
+  community.general.zypper:
+    name:
+      - qemu-guest-agent
+    state: present
+    update_cache: true
+    disable_recommends: true
+  when: ansible_facts.pkg_mgr == 'zypper'
+
+- name: Enable qemu-guest-agent service (zypper)
+  ansible.builtin.systemd_service:
+    name: qemu-guest-agent.service
+    enabled: true
+  failed_when: false
+  when: ansible_facts.pkg_mgr == 'zypper'
+
+- name: Install additional packages (apk)
+  community.general.apk:
+    name:
+      - qemu-guest-agent
+      - qemu-guest-agent-openrc
+    state: present
+    update_cache: true
+  when: ansible_facts.pkg_mgr == 'apk'
+
+- name: Enable qemu-guest-agent service (apk)
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    enabled: true
+  failed_when: false
+  when: ansible_facts.pkg_mgr == 'apk'
+
+- name: Install additional packages (pkgng)
+  community.general.pkgng:
+    name:
+      - qemu-guest-agent
+    state: present
+  when: ansible_facts.pkg_mgr == 'pkgng'
+
+- name: Enable virtio_console kernel module (FreeBSD)
+  ansible.builtin.lineinfile:
+    path: /boot/loader.conf
+    regexp: '^virtio_console_load='
+    line: 'virtio_console_load="YES"'
+    create: true
+    mode: "0644"
+  when: ansible_facts.os_family == 'FreeBSD'
+
+- name: Enable qemu-guest-agent service (FreeBSD)
+  ansible.builtin.command:
+    cmd: sysrc qemu_guest_agent_enable=YES
+  changed_when: true
+  when: ansible_facts.os_family == 'FreeBSD'
 
 - name: Enable TuneD service
   ansible.builtin.systemd_service:

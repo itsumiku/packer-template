@@ -16,6 +16,34 @@
     install_recommends: false
   when: ansible_facts.pkg_mgr == 'apt'
 
+- name: Install cloud-init (zypper)
+  community.general.zypper:
+    name:
+      - cloud-init
+    state: present
+    update_cache: true
+    disable_recommends: true
+  when: ansible_facts.pkg_mgr == 'zypper'
+
+- name: Install growpart if available (zypper)
+  community.general.zypper:
+    name:
+      - growpart
+    state: present
+    disable_recommends: true
+  failed_when: false
+  when: ansible_facts.pkg_mgr == 'zypper'
+
+- name: Install cloud-init (apk)
+  community.general.apk:
+    name:
+      - cloud-init
+      - cloud-init-openrc
+      - cloud-utils-growpart
+    state: present
+    update_cache: true
+  when: ansible_facts.pkg_mgr == 'apk'
+
 - name: Install netplan.io (apt)
   # Debian 11 (bullseye) uses ifupdown (eni) rather than netplan.
   ansible.builtin.apt:
@@ -50,6 +78,16 @@
     - cloud-init-local
     - cloud-final
   failed_when: false
+  when: ansible_facts.os_family != 'FreeBSD'
+
+- name: Ensure FreeBSD nuageinit and growfs are enabled
+  ansible.builtin.command:
+    cmd: "sysrc {{ item }}=YES"
+  loop:
+    - nuageinit_enable
+    - growfs_enable
+  changed_when: true
+  when: ansible_facts.os_family == 'FreeBSD'
 
 - name: Enable APT network runtime services
   ansible.builtin.service:
@@ -61,12 +99,19 @@
   failed_when: false
   when: ansible_facts.pkg_mgr == 'apt'
 
+- name: Check if /etc/cloud/cloud.cfg exists
+  ansible.builtin.stat:
+    path: /etc/cloud/cloud.cfg
+  register: cloud_cfg_stat
+
 - name: Configure cloud-init user name
   replace:
     dest: /etc/cloud/cloud.cfg
     regexp: '^(\s+name:).*$'
     replace: "\\1 {{ cloud_init_user }}"
-  when: cloud_init_user | length > 0
+  when:
+    - cloud_init_user | length > 0
+    - cloud_cfg_stat.stat.exists
 
 - name: Configure Debian cloud-init netplan renderer
   ansible.builtin.copy:

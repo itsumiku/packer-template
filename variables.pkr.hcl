@@ -72,6 +72,44 @@ variable "os_ver_rocky_10" {
   }
 }
 
+# Oracle Linux versions
+
+variable "os_ver_ol_8" {
+  description = "Oracle Linux 8 version"
+
+  type    = string
+  default = "8.10"
+
+  validation {
+    condition     = can(regex("8.[3-9]$|8.[1-9][0-9]$", var.os_ver_ol_8))
+    error_message = "The os_ver_ol_8 value must be one of released or prereleased versions of Oracle Linux 8."
+  }
+}
+
+variable "os_ver_ol_9" {
+  description = "Oracle Linux 9 version"
+
+  type    = string
+  default = "9.9"
+
+  validation {
+    condition     = can(regex("9.[0-9]$|9.[1-9][0-9]$", var.os_ver_ol_9))
+    error_message = "The os_ver_ol_9 value must be one of released or prereleased versions of Oracle Linux 9."
+  }
+}
+
+variable "os_ver_ol_10" {
+  description = "Oracle Linux 10 version"
+
+  type    = string
+  default = "10.3"
+
+  validation {
+    condition     = can(regex("10.[0-9]$|10.[1-9][0-9]$", var.os_ver_ol_10))
+    error_message = "The os_ver_ol_10 value must be one of released or prereleased versions of Oracle Linux 10."
+  }
+}
+
 # CentOS Stream versions
 
 variable "os_ver_centos_stream_9" {
@@ -167,6 +205,27 @@ locals {
   # Rocky Linux 8 minor version
   os_ver_minor_rocky_8 = split(".", var.os_ver_rocky_8)[1]
 
+  # Oracle Linux minor versions
+  os_ver_minor_ol_8  = split(".", var.os_ver_ol_8)[1]
+  os_ver_minor_ol_9  = split(".", var.os_ver_ol_9)[1]
+  os_ver_minor_ol_10 = split(".", var.os_ver_ol_10)[1]
+
+  # Oracle Linux ISO URLs (x86_64 uses RHCK boot.iso; aarch64 ships boot-uek.iso only)
+  iso_url_ol_8_x86_64        = "https://yum.oracle.com/ISOS/OracleLinux/OL8/u${local.os_ver_minor_ol_8}/x86_64/OracleLinux-R8-U${local.os_ver_minor_ol_8}-x86_64-boot.iso"
+  iso_checksum_ol_8_x86_64   = "file:https://linux.oracle.com/security/gpg/checksum/OracleLinux-R8-U${local.os_ver_minor_ol_8}-Server-x86_64.checksum"
+  iso_url_ol_8_aarch64       = "https://yum.oracle.com/ISOS/OracleLinux/OL8/u${local.os_ver_minor_ol_8}/aarch64/OracleLinux-R8-U${local.os_ver_minor_ol_8}-aarch64-boot-uek.iso"
+  # Oracle's OL8 aarch64 checksum file omits "-aarch64" in the boot-uek filename
+  # (OracleLinux-R8-U10-boot-uek.iso), so parse the SHA-256 dynamically via data "http".
+  iso_checksum_ol_8_aarch64  = "sha256:${regex("(?m)^([0-9a-f]{64})\\s+OracleLinux-R8-U${local.os_ver_minor_ol_8}-(?:aarch64-)?boot-uek\\.iso", data.http.ol_8_aarch64.body)[0]}"
+  iso_url_ol_9_x86_64        = "https://yum.oracle.com/ISOS/OracleLinux/OL9/u${local.os_ver_minor_ol_9}/x86_64/OracleLinux-R9-U${local.os_ver_minor_ol_9}-x86_64-boot.iso"
+  iso_checksum_ol_9_x86_64   = "file:https://linux.oracle.com/security/gpg/checksum/OracleLinux-R9-U${local.os_ver_minor_ol_9}-Server-x86_64.checksum"
+  iso_url_ol_9_aarch64       = "https://yum.oracle.com/ISOS/OracleLinux/OL9/u${local.os_ver_minor_ol_9}/aarch64/OracleLinux-R9-U${local.os_ver_minor_ol_9}-aarch64-boot-uek.iso"
+  iso_checksum_ol_9_aarch64  = "file:https://linux.oracle.com/security/gpg/checksum/OracleLinux-R9-U${local.os_ver_minor_ol_9}-Server-aarch64.checksum"
+  iso_url_ol_10_x86_64       = "https://yum.oracle.com/ISOS/OracleLinux/OL10/u${local.os_ver_minor_ol_10}/x86_64/OracleLinux-R10-U${local.os_ver_minor_ol_10}-x86_64-boot.iso"
+  iso_checksum_ol_10_x86_64  = "file:https://linux.oracle.com/security/gpg/checksum/OracleLinux-R10-U${local.os_ver_minor_ol_10}-Server-x86_64.checksum"
+  iso_url_ol_10_aarch64      = "https://yum.oracle.com/ISOS/OracleLinux/OL10/u${local.os_ver_minor_ol_10}/aarch64/OracleLinux-R10-U${local.os_ver_minor_ol_10}-aarch64-boot-uek.iso"
+  iso_checksum_ol_10_aarch64 = "file:https://linux.oracle.com/security/gpg/checksum/OracleLinux-R10-U${local.os_ver_minor_ol_10}-Server-aarch64.checksum"
+
   # CentOS Stream ISO URLs (checksums parsed dynamically from SHA256SUM via data "http")
   iso_url_centos_stream_9_x86_64       = "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-boot.iso"
   iso_checksum_centos_stream_9_x86_64  = "sha256:${regex("(?m)^SHA256 \\(CentOS-Stream-9-[^)]+-x86_64-boot\\.iso\\) = ([0-9a-f]{64})", data.http.centos_stream_9_x86_64.body)[0]}"
@@ -196,6 +255,10 @@ locals {
 }
 
 # Dynamic checksum fetching — data sources evaluated before locals, so locals can reference .body
+
+data "http" "ol_8_aarch64" {
+  url = "https://linux.oracle.com/security/gpg/checksum/OracleLinux-R8-U${local.os_ver_minor_ol_8}-Server-aarch64.checksum"
+}
 
 data "http" "centos_stream_9_x86_64" {
   url = "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/SHA256SUM"
@@ -323,6 +386,20 @@ variable "root_shutdown_command" {
   default = "/sbin/shutdown -hP now"
 }
 
+variable "alpine_shutdown_command" {
+  description = "The command to use to gracefully shut down Alpine Linux (BusyBox)"
+
+  type    = string
+  default = "/sbin/poweroff"
+}
+
+variable "freebsd_shutdown_command" {
+  description = "The command to use to gracefully shut down FreeBSD"
+
+  type    = string
+  default = "/sbin/shutdown -p now"
+}
+
 variable "qemu_binary" {
   description = "Path of QEMU binary"
 
@@ -410,6 +487,13 @@ variable "gencloud_disk_size" {
 
   type    = string
   default = "5G"
+}
+
+variable "freebsd_disk_size" {
+  description = "Virtual disk size for FreeBSD GenericCloud builds (official BASIC-CLOUDINIT images have a ~6.03 GiB virtual size, so 5G would fail qemu-img resize)"
+
+  type    = string
+  default = "7G"
 }
 
 variable "gencloud_ssh_username" {
@@ -705,6 +789,118 @@ variable "gencloud_boot_command_rocky_10_aarch64" {
     "inst.text",
     "<spacebar>",
     "inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/rockylinux-10.gencloud-aarch64.ks",
+    "<leftCtrlOn>x<leftCtrlOff>",
+  ]
+}
+
+# Oracle Linux boot commands
+
+local "gencloud_boot_command_ol_8_x86_64" {
+  expression = [
+    "c<wait>",
+    "linuxefi",
+    " /images/pxeboot/vmlinuz",
+    " inst.stage2=hd:LABEL=OL-8-${local.os_ver_minor_ol_8}-0-BaseOS-x86_64 ro",
+    " inst.text biosdevname=0 net.ifnames=0",
+    " inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/oraclelinux-8.gencloud-x86_64.ks",
+    "<enter>",
+    "initrdefi /images/pxeboot/initrd.img",
+    "<enter>",
+    "boot<enter><wait>",
+  ]
+}
+
+local "gencloud_boot_command_ol_8_aarch64" {
+  expression = [
+    "c<wait>",
+    "linux /images/pxeboot/vmlinuz",
+    " inst.stage2=hd:LABEL=OL-8-${local.os_ver_minor_ol_8}-0-BaseOS-aarch64 ro",
+    " inst.text biosdevname=0 net.ifnames=0",
+    " inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/oraclelinux-8.gencloud-aarch64.ks",
+    " ${var.aarch64_extra_kernel_args}",
+    "<enter>",
+    "initrd /images/pxeboot/initrd.img",
+    "<enter>",
+    "boot<enter><wait>",
+  ]
+}
+
+variable "gencloud_boot_command_ol_9_x86_64" {
+  description = "Boot command for Oracle Linux 9 Generic Cloud x86_64"
+
+  type = list(string)
+  default = [
+    "e",
+    "<down><down>",
+    "<leftCtrlOn>e<leftCtrlOff>",
+    "<spacebar>",
+    "biosdevname=0",
+    "<spacebar>",
+    "net.ifnames=0",
+    "<spacebar>",
+    "inst.text",
+    "<spacebar>",
+    "inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/oraclelinux-9.gencloud-x86_64.ks",
+    "<leftCtrlOn>x<leftCtrlOff>",
+  ]
+}
+
+variable "gencloud_boot_command_ol_9_aarch64" {
+  description = "Boot command for Oracle Linux 9 Generic Cloud AArch64"
+
+  type = list(string)
+  default = [
+    "e",
+    "<down><down>",
+    "<leftCtrlOn>e<leftCtrlOff>",
+    "<spacebar>",
+    "biosdevname=0",
+    "<spacebar>",
+    "net.ifnames=0",
+    "<spacebar>",
+    "inst.text",
+    "<spacebar>",
+    "inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/oraclelinux-9.gencloud-aarch64.ks",
+    "<leftCtrlOn>x<leftCtrlOff>",
+  ]
+}
+
+variable "gencloud_boot_command_ol_10_x86_64" {
+  description = "Boot command for Oracle Linux 10 Generic Cloud x86_64"
+
+  type = list(string)
+  default = [
+    "e",
+    "<down><down>",
+    "<leftCtrlOn>e<leftCtrlOff>",
+    "<spacebar>",
+    "biosdevname=0",
+    "<spacebar>",
+    "net.ifnames=0",
+    "<spacebar>",
+    "inst.text",
+    "<spacebar>",
+    "inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/oraclelinux-10.gencloud-x86_64.ks",
+    "<leftCtrlOn>x<leftCtrlOff>",
+  ]
+}
+
+variable "gencloud_boot_command_ol_10_aarch64" {
+  description = "Boot command for Oracle Linux 10 Generic Cloud AArch64"
+
+  type = list(string)
+  default = [
+    "e",
+    "<down><down>",
+    "<leftCtrlOn>e<leftCtrlOff>",
+    "<spacebar>",
+    "biosdevname=0",
+    "<spacebar>",
+    "net.ifnames=0",
+    "<spacebar>",
+    "inst.text",
+    "<spacebar>",
+    "inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/oraclelinux-10.gencloud-aarch64.ks",
     "<leftCtrlOn>x<leftCtrlOff>",
   ]
 }
@@ -1187,4 +1383,237 @@ local "aarch64_gencloud_boot_command_fedora_45" {
       can(regex("^linux ", s)) ? replace(s, "<enter><wait>", " ${var.aarch64_extra_kernel_args}<enter><wait>") : s
     ],
   )
+}
+
+local "aarch64_gencloud_boot_command_ol_8" {
+  expression = concat(local.aarch64_boot_prefix, local.gencloud_boot_command_ol_8_aarch64)
+}
+
+local "aarch64_gencloud_boot_command_ol_9" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    slice(var.gencloud_boot_command_ol_9_aarch64, 0, length(var.gencloud_boot_command_ol_9_aarch64) - 1),
+    var.aarch64_extra_kernel_args != "" ? ["<spacebar>", var.aarch64_extra_kernel_args] : [],
+    [var.gencloud_boot_command_ol_9_aarch64[length(var.gencloud_boot_command_ol_9_aarch64) - 1]],
+  )
+}
+
+local "aarch64_gencloud_boot_command_ol_10" {
+  expression = concat(
+    local.aarch64_boot_prefix,
+    slice(var.gencloud_boot_command_ol_10_aarch64, 0, length(var.gencloud_boot_command_ol_10_aarch64) - 1),
+    var.aarch64_extra_kernel_args != "" ? ["<spacebar>", var.aarch64_extra_kernel_args] : [],
+    [var.gencloud_boot_command_ol_10_aarch64[length(var.gencloud_boot_command_ol_10_aarch64) - 1]],
+  )
+}
+
+# openSUSE versions
+
+variable "os_ver_opensuse_leap_15_6" {
+  description = "openSUSE Leap 15.6 version"
+
+  type    = string
+  default = "15.6"
+}
+
+variable "os_ver_opensuse_leap_16_0" {
+  description = "openSUSE Leap 16.0 version"
+
+  type    = string
+  default = "16.0"
+}
+
+variable "os_ver_opensuse_leap_16_1" {
+  description = "openSUSE Leap 16.1 version"
+
+  type    = string
+  default = "16.1"
+}
+
+# openSUSE Minimal-VM Cloud image URLs and checksums
+
+locals {
+  opensuse_leap_15_6_cloudimg_url_x86_64       = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15_6}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15_6}-Minimal-VM.x86_64-Cloud.qcow2"
+  opensuse_leap_15_6_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15_6}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15_6}-Minimal-VM.x86_64-Cloud.qcow2.sha256"
+  opensuse_leap_15_6_cloudimg_url_aarch64      = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15_6}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15_6}-Minimal-VM.aarch64-Cloud.qcow2"
+  opensuse_leap_15_6_cloudimg_checksum_aarch64 = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15_6}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15_6}-Minimal-VM.aarch64-Cloud.qcow2.sha256"
+
+  opensuse_leap_16_0_cloudimg_url_x86_64       = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_0}/appliances/Leap-${var.os_ver_opensuse_leap_16_0}-Minimal-VM.x86_64-Cloud.qcow2"
+  opensuse_leap_16_0_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_0}/appliances/Leap-${var.os_ver_opensuse_leap_16_0}-Minimal-VM.x86_64-Cloud.qcow2.sha256"
+  opensuse_leap_16_0_cloudimg_url_aarch64      = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_0}/appliances/Leap-${var.os_ver_opensuse_leap_16_0}-Minimal-VM.aarch64-Cloud.qcow2"
+  opensuse_leap_16_0_cloudimg_checksum_aarch64 = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_0}/appliances/Leap-${var.os_ver_opensuse_leap_16_0}-Minimal-VM.aarch64-Cloud.qcow2.sha256"
+
+  opensuse_leap_16_1_cloudimg_url_x86_64       = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_1}/appliances/Leap-${var.os_ver_opensuse_leap_16_1}-Minimal-VM.x86_64-Cloud.qcow2"
+  opensuse_leap_16_1_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_1}/appliances/Leap-${var.os_ver_opensuse_leap_16_1}-Minimal-VM.x86_64-Cloud.qcow2.sha256"
+  opensuse_leap_16_1_cloudimg_url_aarch64      = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_1}/appliances/Leap-${var.os_ver_opensuse_leap_16_1}-Minimal-VM.aarch64-Cloud.qcow2"
+  opensuse_leap_16_1_cloudimg_checksum_aarch64 = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_1}/appliances/Leap-${var.os_ver_opensuse_leap_16_1}-Minimal-VM.aarch64-Cloud.qcow2.sha256"
+
+  opensuse_tumbleweed_cloudimg_url_x86_64       = "https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2"
+  opensuse_tumbleweed_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2.sha256"
+  opensuse_tumbleweed_cloudimg_url_aarch64      = "https://download.opensuse.org/ports/aarch64/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.aarch64-Cloud.qcow2"
+  opensuse_tumbleweed_cloudimg_checksum_aarch64 = "file:https://download.opensuse.org/ports/aarch64/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.aarch64-Cloud.qcow2.sha256"
+}
+
+# openSUSE NoCloud seed. Uses 00-packer-root-login.conf so it takes precedence
+# over vendor drop-ins in /usr/etc/ssh/sshd_config.d/ (e.g. Leap 16.0+) and
+# 50-cloud-init.conf; omits network-config so both wicked (Leap 15.6) and
+# NetworkManager (Leap 16.x / Tumbleweed) fall back cleanly to DHCP.
+locals {
+  opensuse_cloudimg_seed = {
+    "meta-data" = <<-EOF
+      instance-id: packer-opensuse-cloudimg
+      local-hostname: opensuse
+    EOF
+    "user-data" = <<-EOF
+      #cloud-config
+      disable_root: false
+      chpasswd:
+        expire: false
+        list: |
+          root:${var.gencloud_ssh_password}
+      write_files:
+        - path: /etc/ssh/sshd_config.d/00-packer-root-login.conf
+          content: |
+            PermitRootLogin yes
+            PasswordAuthentication yes
+      runcmd:
+        - [ systemctl, unmask, sshd.service ]
+        - [ systemctl, enable, sshd.service ]
+        - [ systemctl, restart, sshd.service ]
+    EOF
+  }
+}
+
+# Alpine Linux versions
+
+variable "os_ver_alpine_3_23" {
+  description = "Alpine Linux 3.23 version"
+
+  type    = string
+  default = "3.23.4"
+}
+
+variable "os_ver_alpine_3_24" {
+  description = "Alpine Linux 3.24 version"
+
+  type    = string
+  default = "3.24.4"
+}
+
+variable "os_ver_alpine_3_25" {
+  description = "Alpine Linux 3.25 version"
+
+  type    = string
+  default = "3.25.0"
+}
+
+# Alpine Linux official cloud image URLs and checksums
+# Alpine 3.23 ships per-firmware nocloud_alpine-*-uefi-cloudinit-r0.qcow2;
+# Alpine 3.24+ ships unified Limine (BIOS+UEFI) alpine-*-cloudinit-r0.qcow2.
+
+locals {
+  alpine_3_23_cloudimg_url_x86_64       = "https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/cloud/nocloud_alpine-${var.os_ver_alpine_3_23}-x86_64-uefi-cloudinit-r0.qcow2"
+  alpine_3_23_cloudimg_checksum_x86_64  = "file:https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/cloud/nocloud_alpine-${var.os_ver_alpine_3_23}-x86_64-uefi-cloudinit-r0.qcow2.sha512"
+  alpine_3_23_cloudimg_url_aarch64      = "https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/cloud/nocloud_alpine-${var.os_ver_alpine_3_23}-aarch64-uefi-cloudinit-r0.qcow2"
+  alpine_3_23_cloudimg_checksum_aarch64 = "file:https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/cloud/nocloud_alpine-${var.os_ver_alpine_3_23}-aarch64-uefi-cloudinit-r0.qcow2.sha512"
+
+  alpine_3_24_cloudimg_url_x86_64       = "https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/cloud/alpine-${var.os_ver_alpine_3_24}-x86_64-cloudinit-r0.qcow2"
+  alpine_3_24_cloudimg_checksum_x86_64  = "file:https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/cloud/alpine-${var.os_ver_alpine_3_24}-x86_64-cloudinit-r0.qcow2.sha512"
+  alpine_3_24_cloudimg_url_aarch64      = "https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/cloud/alpine-${var.os_ver_alpine_3_24}-aarch64-cloudinit-r0.qcow2"
+  alpine_3_24_cloudimg_checksum_aarch64 = "file:https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/cloud/alpine-${var.os_ver_alpine_3_24}-aarch64-cloudinit-r0.qcow2.sha512"
+
+  alpine_3_25_cloudimg_url_x86_64       = "https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/cloud/alpine-${var.os_ver_alpine_3_25}-x86_64-cloudinit-r0.qcow2"
+  alpine_3_25_cloudimg_checksum_x86_64  = "file:https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/cloud/alpine-${var.os_ver_alpine_3_25}-x86_64-cloudinit-r0.qcow2.sha512"
+  alpine_3_25_cloudimg_url_aarch64      = "https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/cloud/alpine-${var.os_ver_alpine_3_25}-aarch64-cloudinit-r0.qcow2"
+  alpine_3_25_cloudimg_checksum_aarch64 = "file:https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/cloud/alpine-${var.os_ver_alpine_3_25}-aarch64-cloudinit-r0.qcow2.sha512"
+}
+
+# Alpine NoCloud seed. Omits network-config so Alpine's eni renderer falls back
+# cleanly to DHCP on the first NIC; enables root SSH login during build via a
+# drop-in removed by cleanup_vm.
+locals {
+  alpine_cloudimg_seed = {
+    "meta-data" = <<-EOF
+      instance-id: packer-alpine-cloudimg
+      local-hostname: alpine
+    EOF
+    "user-data" = <<-EOF
+      #cloud-config
+      disable_root: false
+      chpasswd:
+        expire: false
+        list: |
+          root:${var.gencloud_ssh_password}
+      write_files:
+        - path: /etc/ssh/sshd_config.d/00-packer-root-login.conf
+          content: |
+            PermitRootLogin yes
+            PasswordAuthentication yes
+      runcmd:
+        - [ sh, -c, "grep -qE '^Include[[:space:]]+/etc/ssh/sshd_config\\.d/\\*\\.conf' /etc/ssh/sshd_config || sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config" ]
+        - [ rc-service, sshd, restart ]
+    EOF
+  }
+}
+
+# FreeBSD versions
+
+variable "os_ver_freebsd_14" {
+  description = "FreeBSD 14 version"
+
+  type    = string
+  default = "14.5"
+}
+
+variable "os_ver_freebsd_15" {
+  description = "FreeBSD 15 version"
+
+  type    = string
+  default = "15.1"
+}
+
+# FreeBSD BASIC-CLOUDINIT VM image URLs and checksums
+# Architecture mapping: Packer uses x86_64/aarch64; FreeBSD uses amd64 and
+# arm64-aarch64 (in the aarch64 directory). Packer's go-getter automatically
+# verifies the checksum of the .qcow2.xz archive and decompresses it.
+
+locals {
+  freebsd_14_cloudimg_url_x86_64       = "https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_14}-RELEASE/amd64/Latest/FreeBSD-${var.os_ver_freebsd_14}-RELEASE-amd64-BASIC-CLOUDINIT-ufs.qcow2.xz"
+  freebsd_14_cloudimg_checksum_x86_64  = "file:https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_14}-RELEASE/amd64/Latest/CHECKSUM.SHA256"
+  freebsd_14_cloudimg_url_aarch64      = "https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_14}-RELEASE/aarch64/Latest/FreeBSD-${var.os_ver_freebsd_14}-RELEASE-arm64-aarch64-BASIC-CLOUDINIT-ufs.qcow2.xz"
+  freebsd_14_cloudimg_checksum_aarch64 = "file:https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_14}-RELEASE/aarch64/Latest/CHECKSUM.SHA256"
+
+  freebsd_15_cloudimg_url_x86_64       = "https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_15}-RELEASE/amd64/Latest/FreeBSD-${var.os_ver_freebsd_15}-RELEASE-amd64-BASIC-CLOUDINIT-ufs.qcow2.xz"
+  freebsd_15_cloudimg_checksum_x86_64  = "file:https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_15}-RELEASE/amd64/Latest/CHECKSUM.SHA256"
+  freebsd_15_cloudimg_url_aarch64      = "https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_15}-RELEASE/aarch64/Latest/FreeBSD-${var.os_ver_freebsd_15}-RELEASE-arm64-aarch64-BASIC-CLOUDINIT-ufs.qcow2.xz"
+  freebsd_15_cloudimg_checksum_aarch64 = "file:https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_15}-RELEASE/aarch64/Latest/CHECKSUM.SHA256"
+}
+
+# FreeBSD NoCloud seed for nuageinit. Uses a POSIX shell script user-data so it
+# works identically across FreeBSD 14.x and 15.x nuageinit implementations
+# (nuageinit executes #!/bin/sh user-data at rc.local time after DHCP is up).
+# cleanup_vm restores /etc/ssh/sshd_config from sshd_config.packer-orig,
+# removes the temporary default freebsd user, and recreates /firstboot.
+locals {
+  freebsd_cloudimg_seed = {
+    "meta-data" = <<-EOF
+      instance-id: packer-freebsd-cloudimg
+      local-hostname: freebsd
+    EOF
+    "user-data" = <<-EOF
+      #!/bin/sh
+      set -e
+      printf '%s\n' '${var.gencloud_ssh_password}' | pw usermod root -h 0
+      if [ ! -f /etc/ssh/sshd_config.packer-orig ]; then
+        cp -p /etc/ssh/sshd_config /etc/ssh/sshd_config.packer-orig
+      fi
+      {
+        printf '# Temporary Packer build override (reverted by cleanup_vm)\n'
+        printf 'PermitRootLogin yes\n'
+        printf 'PasswordAuthentication yes\n'
+        cat /etc/ssh/sshd_config.packer-orig
+      } > /etc/ssh/sshd_config
+      service sshd restart || service sshd onestart
+    EOF
+  }
 }
