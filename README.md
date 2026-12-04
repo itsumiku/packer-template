@@ -478,46 +478,32 @@ packer build -only=qemu.ubuntu_26_04_gencloud_aarch64 .
 openSUSE GenericCloud images are customized from official openSUSE Minimal-VM Cloud images
 using a temporary NoCloud seed for build-time SSH access.
 
-#### openSUSE Leap 15.6
+#### openSUSE Leap 15
 
 `x86_64`:
 
 ```sh
-packer build -only=qemu.opensuse_leap_15_6_gencloud_x86_64 .
+packer build -only=qemu.opensuse_leap_15_gencloud_x86_64 .
 ```
 
 `AArch64`:
 
 ```sh
-packer build -only=qemu.opensuse_leap_15_6_gencloud_aarch64 .
+packer build -only=qemu.opensuse_leap_15_gencloud_aarch64 .
 ```
 
-#### openSUSE Leap 16.0
+#### openSUSE Leap 16
 
 `x86_64`:
 
 ```sh
-packer build -only=qemu.opensuse_leap_16_0_gencloud_x86_64 .
+packer build -only=qemu.opensuse_leap_16_gencloud_x86_64 .
 ```
 
 `AArch64`:
 
 ```sh
-packer build -only=qemu.opensuse_leap_16_0_gencloud_aarch64 .
-```
-
-#### openSUSE Leap 16.1
-
-`x86_64`:
-
-```sh
-packer build -only=qemu.opensuse_leap_16_1_gencloud_x86_64 .
-```
-
-`AArch64`:
-
-```sh
-packer build -only=qemu.opensuse_leap_16_1_gencloud_aarch64 .
+packer build -only=qemu.opensuse_leap_16_gencloud_aarch64 .
 ```
 
 #### openSUSE Tumbleweed

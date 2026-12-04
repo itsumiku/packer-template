@@ -1,8 +1,8 @@
-# openSUSE Leap 16.0 Packer template based on official Minimal-VM Cloud images
+# openSUSE Leap 16 Packer template based on official Minimal-VM Cloud images
 
-source "qemu" "opensuse_leap_16_0_gencloud_x86_64" {
-  iso_url            = local.opensuse_leap_16_0_cloudimg_url_x86_64
-  iso_checksum       = local.opensuse_leap_16_0_cloudimg_checksum_x86_64
+source "qemu" "opensuse_leap_16_gencloud_x86_64" {
+  iso_url            = local.opensuse_leap_16_cloudimg_url_x86_64
+  iso_checksum       = local.opensuse_leap_16_cloudimg_checksum_x86_64
   disk_image         = true
   cd_label           = "cidata"
   cd_content         = local.opensuse_cloudimg_seed
@@ -23,7 +23,7 @@ source "qemu" "opensuse_leap_16_0_gencloud_x86_64" {
   memory             = var.memory_x86_64
   net_device         = "virtio-net"
   qemu_binary        = var.qemu_binary
-  vm_name            = "openSUSE-Leap-16.0-GenericCloud-${formatdate("YYYYMMDD", timestamp())}.x86_64.qcow2"
+  vm_name            = "openSUSE-Leap-16-GenericCloud-${formatdate("YYYYMMDD", timestamp())}.x86_64.qcow2"
   cpu_model          = "host"
   cpus               = var.cpus
   efi_boot           = true
@@ -32,9 +32,9 @@ source "qemu" "opensuse_leap_16_0_gencloud_x86_64" {
   efi_drop_efivars   = true
 }
 
-source "qemu" "opensuse_leap_16_0_gencloud_aarch64" {
-  iso_url            = local.opensuse_leap_16_0_cloudimg_url_aarch64
-  iso_checksum       = local.opensuse_leap_16_0_cloudimg_checksum_aarch64
+source "qemu" "opensuse_leap_16_gencloud_aarch64" {
+  iso_url            = local.opensuse_leap_16_cloudimg_url_aarch64
+  iso_checksum       = local.opensuse_leap_16_cloudimg_checksum_aarch64
   disk_image         = true
   cd_label           = "cidata"
   cd_content         = local.opensuse_cloudimg_seed
@@ -57,7 +57,7 @@ source "qemu" "opensuse_leap_16_0_gencloud_aarch64" {
   memory             = var.memory_aarch64
   net_device         = "virtio-net"
   qemu_binary        = var.qemu_binary
-  vm_name            = "openSUSE-Leap-16.0-GenericCloud-${formatdate("YYYYMMDD", timestamp())}.aarch64.qcow2"
+  vm_name            = "openSUSE-Leap-16-GenericCloud-${formatdate("YYYYMMDD", timestamp())}.aarch64.qcow2"
   cpu_model          = var.aarch64_cpu_model
   cpus               = var.cpus
   qemuargs = concat(
@@ -68,8 +68,8 @@ source "qemu" "opensuse_leap_16_0_gencloud_aarch64" {
 
 build {
   sources = [
-    "source.qemu.opensuse_leap_16_0_gencloud_x86_64",
-    "source.qemu.opensuse_leap_16_0_gencloud_aarch64",
+    "source.qemu.opensuse_leap_16_gencloud_x86_64",
+    "source.qemu.opensuse_leap_16_gencloud_aarch64",
   ]
 
   provisioner "ansible" {

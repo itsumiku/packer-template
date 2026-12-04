@@ -1409,22 +1409,15 @@ local "aarch64_gencloud_boot_command_ol_10" {
 
 # openSUSE versions
 
-variable "os_ver_opensuse_leap_15_6" {
-  description = "openSUSE Leap 15.6 version"
+variable "os_ver_opensuse_leap_15" {
+  description = "openSUSE Leap 15 version"
 
   type    = string
   default = "15.6"
 }
 
-variable "os_ver_opensuse_leap_16_0" {
-  description = "openSUSE Leap 16.0 version"
-
-  type    = string
-  default = "16.0"
-}
-
-variable "os_ver_opensuse_leap_16_1" {
-  description = "openSUSE Leap 16.1 version"
+variable "os_ver_opensuse_leap_16" {
+  description = "openSUSE Leap 16 version"
 
   type    = string
   default = "16.1"
@@ -1433,20 +1426,15 @@ variable "os_ver_opensuse_leap_16_1" {
 # openSUSE Minimal-VM Cloud image URLs and checksums
 
 locals {
-  opensuse_leap_15_6_cloudimg_url_x86_64       = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15_6}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15_6}-Minimal-VM.x86_64-Cloud.qcow2"
-  opensuse_leap_15_6_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15_6}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15_6}-Minimal-VM.x86_64-Cloud.qcow2.sha256"
-  opensuse_leap_15_6_cloudimg_url_aarch64      = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15_6}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15_6}-Minimal-VM.aarch64-Cloud.qcow2"
-  opensuse_leap_15_6_cloudimg_checksum_aarch64 = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15_6}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15_6}-Minimal-VM.aarch64-Cloud.qcow2.sha256"
+  opensuse_leap_15_cloudimg_url_x86_64       = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15}-Minimal-VM.x86_64-Cloud.qcow2"
+  opensuse_leap_15_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15}-Minimal-VM.x86_64-Cloud.qcow2.sha256"
+  opensuse_leap_15_cloudimg_url_aarch64      = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15}-Minimal-VM.aarch64-Cloud.qcow2"
+  opensuse_leap_15_cloudimg_checksum_aarch64 = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_15}/appliances/openSUSE-Leap-${var.os_ver_opensuse_leap_15}-Minimal-VM.aarch64-Cloud.qcow2.sha256"
 
-  opensuse_leap_16_0_cloudimg_url_x86_64       = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_0}/appliances/Leap-${var.os_ver_opensuse_leap_16_0}-Minimal-VM.x86_64-Cloud.qcow2"
-  opensuse_leap_16_0_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_0}/appliances/Leap-${var.os_ver_opensuse_leap_16_0}-Minimal-VM.x86_64-Cloud.qcow2.sha256"
-  opensuse_leap_16_0_cloudimg_url_aarch64      = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_0}/appliances/Leap-${var.os_ver_opensuse_leap_16_0}-Minimal-VM.aarch64-Cloud.qcow2"
-  opensuse_leap_16_0_cloudimg_checksum_aarch64 = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_0}/appliances/Leap-${var.os_ver_opensuse_leap_16_0}-Minimal-VM.aarch64-Cloud.qcow2.sha256"
-
-  opensuse_leap_16_1_cloudimg_url_x86_64       = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_1}/appliances/Leap-${var.os_ver_opensuse_leap_16_1}-Minimal-VM.x86_64-Cloud.qcow2"
-  opensuse_leap_16_1_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_1}/appliances/Leap-${var.os_ver_opensuse_leap_16_1}-Minimal-VM.x86_64-Cloud.qcow2.sha256"
-  opensuse_leap_16_1_cloudimg_url_aarch64      = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_1}/appliances/Leap-${var.os_ver_opensuse_leap_16_1}-Minimal-VM.aarch64-Cloud.qcow2"
-  opensuse_leap_16_1_cloudimg_checksum_aarch64 = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16_1}/appliances/Leap-${var.os_ver_opensuse_leap_16_1}-Minimal-VM.aarch64-Cloud.qcow2.sha256"
+  opensuse_leap_16_cloudimg_url_x86_64       = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16}/appliances/Leap-${var.os_ver_opensuse_leap_16}-Minimal-VM.x86_64-Cloud.qcow2"
+  opensuse_leap_16_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16}/appliances/Leap-${var.os_ver_opensuse_leap_16}-Minimal-VM.x86_64-Cloud.qcow2.sha256"
+  opensuse_leap_16_cloudimg_url_aarch64      = "https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16}/appliances/Leap-${var.os_ver_opensuse_leap_16}-Minimal-VM.aarch64-Cloud.qcow2"
+  opensuse_leap_16_cloudimg_checksum_aarch64 = "file:https://download.opensuse.org/distribution/leap/${var.os_ver_opensuse_leap_16}/appliances/Leap-${var.os_ver_opensuse_leap_16}-Minimal-VM.aarch64-Cloud.qcow2.sha256"
 
   opensuse_tumbleweed_cloudimg_url_x86_64       = "https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2"
   opensuse_tumbleweed_cloudimg_checksum_x86_64  = "file:https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2.sha256"
