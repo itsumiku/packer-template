@@ -45,10 +45,12 @@ rootpw --plaintext packer
 
 reboot --eject
 
-%packages
+%packages --exclude-weakdeps --inst-langs=en
 python3
 @core
 kernel
+chrony
+rsyslog
 grub2-pc
 pciutils
 tar
@@ -63,13 +65,16 @@ qemu-guest-agent
 rsync
 tcpdump
 tuned
+-*firmware
+-kernel-uek*
+-dracut-config-rescue
+-firewalld
 -biosdevname
 -open-vm-tools
 -plymouth
 -dnf-plugin-spacewalk
 -rhn*
 -iprutils
--iwl*-firmware
 %end
 
 # disable kdump service

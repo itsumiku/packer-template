@@ -40,10 +40,12 @@ EOF
 rootpw --plaintext packer
 reboot --eject
 
-%packages
+%packages --exclude-weakdeps --inst-langs=en
 python3
 @core
 kernel-uek
+chrony
+rsyslog
 pciutils
 tar
 # Packages the image's Ansible provisioning also installs with dnf:
@@ -57,13 +59,15 @@ qemu-guest-agent
 rsync
 tcpdump
 tuned
+-*firmware
+-dracut-config-rescue
+-firewalld
 -biosdevname
 -open-vm-tools
 -plymouth
 -dnf-plugin-spacewalk
 -rhn*
 -iprutils
--iwl*-firmware
 %end
 
 # disable kdump service

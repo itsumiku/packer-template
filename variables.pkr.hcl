@@ -489,13 +489,6 @@ variable "gencloud_disk_size" {
   default = "5G"
 }
 
-variable "freebsd_disk_size" {
-  description = "Virtual disk size for FreeBSD GenericCloud builds (official BASIC-CLOUDINIT images have a ~6.03 GiB virtual size, so 5G would fail qemu-img resize)"
-
-  type    = string
-  default = "7G"
-}
-
 variable "gencloud_ssh_username" {
   description = "The username to connect to SSH with"
 
@@ -1560,48 +1553,54 @@ variable "os_ver_freebsd_15" {
   default = "15.1"
 }
 
-# FreeBSD BASIC-CLOUDINIT VM image URLs and checksums
-# Architecture mapping: Packer uses x86_64/aarch64; FreeBSD uses amd64 and
-# arm64-aarch64 (in the aarch64 directory). Packer's go-getter automatically
-# verifies the checksum of the .qcow2.xz archive and decompresses it.
+# FreeBSD bootonly ISO URLs, checksums, and unattended install boot commands.
+# Installing base.txz + kernel.txz onto a fresh disk keeps FreeBSD within the
+# standard 5G gencloud_disk_size, enables Unified Boot (BIOS+UEFI) on x86_64,
+# and avoids shipping debug symbols, tests, or lib32. Packer's go-getter
+# automatically verifies and decompresses the .iso.xz archive.
 
 locals {
-  freebsd_14_cloudimg_url_x86_64       = "https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_14}-RELEASE/amd64/Latest/FreeBSD-${var.os_ver_freebsd_14}-RELEASE-amd64-BASIC-CLOUDINIT-ufs.qcow2.xz"
-  freebsd_14_cloudimg_checksum_x86_64  = "file:https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_14}-RELEASE/amd64/Latest/CHECKSUM.SHA256"
-  freebsd_14_cloudimg_url_aarch64      = "https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_14}-RELEASE/aarch64/Latest/FreeBSD-${var.os_ver_freebsd_14}-RELEASE-arm64-aarch64-BASIC-CLOUDINIT-ufs.qcow2.xz"
-  freebsd_14_cloudimg_checksum_aarch64 = "file:https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_14}-RELEASE/aarch64/Latest/CHECKSUM.SHA256"
+  iso_url_freebsd_14_x86_64       = "https://download.freebsd.org/releases/ISO-IMAGES/${var.os_ver_freebsd_14}/FreeBSD-${var.os_ver_freebsd_14}-RELEASE-amd64-bootonly.iso.xz"
+  iso_checksum_freebsd_14_x86_64  = "file:https://download.freebsd.org/releases/ISO-IMAGES/${var.os_ver_freebsd_14}/CHECKSUM.SHA256-FreeBSD-${var.os_ver_freebsd_14}-RELEASE-amd64"
+  iso_url_freebsd_14_aarch64      = "https://download.freebsd.org/releases/ISO-IMAGES/${var.os_ver_freebsd_14}/FreeBSD-${var.os_ver_freebsd_14}-RELEASE-arm64-aarch64-bootonly.iso.xz"
+  iso_checksum_freebsd_14_aarch64 = "file:https://download.freebsd.org/releases/ISO-IMAGES/${var.os_ver_freebsd_14}/CHECKSUM.SHA256-FreeBSD-${var.os_ver_freebsd_14}-RELEASE-arm64-aarch64"
 
-  freebsd_15_cloudimg_url_x86_64       = "https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_15}-RELEASE/amd64/Latest/FreeBSD-${var.os_ver_freebsd_15}-RELEASE-amd64-BASIC-CLOUDINIT-ufs.qcow2.xz"
-  freebsd_15_cloudimg_checksum_x86_64  = "file:https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_15}-RELEASE/amd64/Latest/CHECKSUM.SHA256"
-  freebsd_15_cloudimg_url_aarch64      = "https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_15}-RELEASE/aarch64/Latest/FreeBSD-${var.os_ver_freebsd_15}-RELEASE-arm64-aarch64-BASIC-CLOUDINIT-ufs.qcow2.xz"
-  freebsd_15_cloudimg_checksum_aarch64 = "file:https://download.freebsd.org/releases/VM-IMAGES/${var.os_ver_freebsd_15}-RELEASE/aarch64/Latest/CHECKSUM.SHA256"
+  iso_url_freebsd_15_x86_64       = "https://download.freebsd.org/releases/ISO-IMAGES/${var.os_ver_freebsd_15}/FreeBSD-${var.os_ver_freebsd_15}-RELEASE-amd64-bootonly.iso.xz"
+  iso_checksum_freebsd_15_x86_64  = "file:https://download.freebsd.org/releases/ISO-IMAGES/${var.os_ver_freebsd_15}/CHECKSUM.SHA256-FreeBSD-${var.os_ver_freebsd_15}-RELEASE-amd64"
+  iso_url_freebsd_15_aarch64      = "https://download.freebsd.org/releases/ISO-IMAGES/${var.os_ver_freebsd_15}/FreeBSD-${var.os_ver_freebsd_15}-RELEASE-arm64-aarch64-bootonly.iso.xz"
+  iso_checksum_freebsd_15_aarch64 = "file:https://download.freebsd.org/releases/ISO-IMAGES/${var.os_ver_freebsd_15}/CHECKSUM.SHA256-FreeBSD-${var.os_ver_freebsd_15}-RELEASE-arm64-aarch64"
 }
 
-# FreeBSD NoCloud seed for nuageinit. Uses a POSIX shell script user-data so it
-# works identically across FreeBSD 14.x and 15.x nuageinit implementations
-# (nuageinit executes #!/bin/sh user-data at rc.local time after DHCP is up).
-# cleanup_vm restores /etc/ssh/sshd_config from sshd_config.packer-orig,
-# removes the temporary default freebsd user, and recreates /firstboot.
-locals {
-  freebsd_cloudimg_seed = {
-    "meta-data" = <<-EOF
-      instance-id: packer-freebsd-cloudimg
-      local-hostname: freebsd
-    EOF
-    "user-data" = <<-EOF
-      #!/bin/sh
-      set -e
-      printf '%s\n' '${var.gencloud_ssh_password}' | pw usermod root -h 0
-      if [ ! -f /etc/ssh/sshd_config.packer-orig ]; then
-        cp -p /etc/ssh/sshd_config /etc/ssh/sshd_config.packer-orig
-      fi
-      {
-        printf '# Temporary Packer build override (reverted by cleanup_vm)\n'
-        printf 'PermitRootLogin yes\n'
-        printf 'PasswordAuthentication yes\n'
-        cat /etc/ssh/sshd_config.packer-orig
-      } > /etc/ssh/sshd_config
-      service sshd restart || service sshd onestart
-    EOF
-  }
+local "gencloud_boot_command_freebsd_14_x86_64" {
+  expression = [
+    "<wait10s>",
+    "<right><enter><wait5>",
+    "dhclient vtnet0 && fetch -o /tmp/install.sh http://{{ .HTTPIP }}:{{ .HTTPPort }}/freebsd.gencloud-x86_64.sh && sh /tmp/install.sh ${var.os_ver_freebsd_14} '${var.gencloud_ssh_password}'<enter>",
+  ]
+}
+
+local "gencloud_boot_command_freebsd_14_aarch64" {
+  expression = [
+    "<wait10s>",
+    "<enter><wait5>",
+    "<right><enter><wait5>",
+    "dhclient vtnet0 && fetch -o /tmp/install.sh http://{{ .HTTPIP }}:{{ .HTTPPort }}/freebsd.gencloud-aarch64.sh && sh /tmp/install.sh ${var.os_ver_freebsd_14} '${var.gencloud_ssh_password}'<enter>",
+  ]
+}
+
+local "gencloud_boot_command_freebsd_15_x86_64" {
+  expression = [
+    "<wait10s>",
+    "<right><enter><wait5>",
+    "dhclient vtnet0 && fetch -o /tmp/install.sh http://{{ .HTTPIP }}:{{ .HTTPPort }}/freebsd.gencloud-x86_64.sh && sh /tmp/install.sh ${var.os_ver_freebsd_15} '${var.gencloud_ssh_password}'<enter>",
+  ]
+}
+
+local "gencloud_boot_command_freebsd_15_aarch64" {
+  expression = [
+    "<wait10s>",
+    "<enter><wait5>",
+    "<right><enter><wait5>",
+    "dhclient vtnet0 && fetch -o /tmp/install.sh http://{{ .HTTPIP }}:{{ .HTTPPort }}/freebsd.gencloud-aarch64.sh && sh /tmp/install.sh ${var.os_ver_freebsd_15} '${var.gencloud_ssh_password}'<enter>",
+  ]
 }

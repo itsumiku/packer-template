@@ -64,12 +64,9 @@
   when: ansible_facts.pkg_mgr == 'apt'
 
 - name: Install additional packages (zypper)
-  community.general.zypper:
-    name:
-      - qemu-guest-agent
-    state: present
-    update_cache: true
-    disable_recommends: true
+  ansible.builtin.command:
+    cmd: zypper --non-interactive --gpg-auto-import-keys install --no-recommends qemu-guest-agent
+  changed_when: true
   when: ansible_facts.pkg_mgr == 'zypper'
 
 - name: Enable qemu-guest-agent service (zypper)

@@ -58,6 +58,7 @@ rsync
 tcpdump
 tuned
 -*firmware
+-kernel-uek*
 -dracut-config-rescue
 -firewalld
 %end

@@ -1,18 +1,18 @@
-# FreeBSD 15 Packer template based on official BASIC-CLOUDINIT VM Images
+# FreeBSD 15 Packer template for nuageinit-enabled Generic Cloud images (5G disk, Unified BIOS+UEFI on x86_64)
 
 source "qemu" "freebsd_15_gencloud_x86_64" {
-  iso_url            = local.freebsd_15_cloudimg_url_x86_64
-  iso_checksum       = local.freebsd_15_cloudimg_checksum_x86_64
-  disk_image         = true
-  cd_label           = "cidata"
-  cd_content         = local.freebsd_cloudimg_seed
+  iso_url            = local.iso_url_freebsd_15_x86_64
+  iso_checksum       = local.iso_checksum_freebsd_15_x86_64
+  http_directory     = var.http_directory
   shutdown_command   = var.freebsd_shutdown_command
   ssh_username       = var.gencloud_ssh_username
   ssh_password       = var.gencloud_ssh_password
   ssh_timeout        = var.ssh_timeout
+  boot_command       = local.gencloud_boot_command_freebsd_15_x86_64
+  boot_wait          = var.boot_wait
   accelerator        = "kvm"
   disk_interface     = "virtio-scsi"
-  disk_size          = var.freebsd_disk_size
+  disk_size          = var.gencloud_disk_size
   disk_cache         = "unsafe"
   disk_discard       = "unmap"
   disk_detect_zeroes = "unmap"
@@ -35,20 +35,20 @@ source "qemu" "freebsd_15_gencloud_x86_64" {
 }
 
 source "qemu" "freebsd_15_gencloud_aarch64" {
-  iso_url            = local.freebsd_15_cloudimg_url_aarch64
-  iso_checksum       = local.freebsd_15_cloudimg_checksum_aarch64
-  disk_image         = true
-  cd_label           = "cidata"
-  cd_content         = local.freebsd_cloudimg_seed
+  iso_url            = local.iso_url_freebsd_15_aarch64
+  iso_checksum       = local.iso_checksum_freebsd_15_aarch64
+  http_directory     = var.http_directory
   shutdown_command   = var.freebsd_shutdown_command
   ssh_username       = var.gencloud_ssh_username
   ssh_password       = var.gencloud_ssh_password
   ssh_timeout        = var.ssh_timeout
+  boot_command       = local.gencloud_boot_command_freebsd_15_aarch64
+  boot_wait          = var.boot_wait
   accelerator        = var.aarch64_accelerator
   firmware           = var.aavmf_code
   use_pflash         = false
   disk_interface     = "virtio-scsi"
-  disk_size          = var.freebsd_disk_size
+  disk_size          = var.gencloud_disk_size
   disk_cache         = "unsafe"
   disk_discard       = "unmap"
   disk_detect_zeroes = "unmap"

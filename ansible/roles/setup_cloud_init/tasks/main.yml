@@ -16,21 +16,25 @@
     install_recommends: false
   when: ansible_facts.pkg_mgr == 'apt'
 
+# Use zypper CLI directly because openSUSE Minimal-VM omits python3-xml
+# required by community.general.zypper, and --gpg-auto-import-keys avoids
+# interactive repo key prompts on fresh images.
 - name: Install cloud-init (zypper)
-  community.general.zypper:
-    name:
-      - cloud-init
-    state: present
-    update_cache: true
-    disable_recommends: true
+  ansible.builtin.command:
+    cmd: zypper --non-interactive --gpg-auto-import-keys refresh
+  changed_when: true
+  when: ansible_facts.pkg_mgr == 'zypper'
+
+- name: Ensure cloud-init package is installed (zypper)
+  ansible.builtin.command:
+    cmd: zypper --non-interactive --gpg-auto-import-keys install --no-recommends cloud-init
+  changed_when: true
   when: ansible_facts.pkg_mgr == 'zypper'
 
 - name: Install growpart if available (zypper)
-  community.general.zypper:
-    name:
-      - growpart
-    state: present
-    disable_recommends: true
+  ansible.builtin.command:
+    cmd: zypper --non-interactive --gpg-auto-import-keys install --no-recommends growpart
+  changed_when: true
   failed_when: false
   when: ansible_facts.pkg_mgr == 'zypper'
 

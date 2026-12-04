@@ -21,7 +21,7 @@ Upstream: https://github.com/AlmaLinux/cloud-images [7269fc836d6a8758f744e0580d0
 | Ubuntu | `x86_64` `AArch64` | https://ubuntu.com/download/server |
 | openSUSE | `x86_64` `AArch64` | https://get.opensuse.org/ |
 | Alpine Linux | `x86_64` `AArch64` | https://alpinelinux.org/cloud/ |
-| FreeBSD | `x86_64` `AArch64` | https://download.freebsd.org/releases/VM-IMAGES/ |
+| FreeBSD | `x86_64` `AArch64` | https://download.freebsd.org/releases/ISO-IMAGES/ |
 
 
 ## CI/CD Workflows
@@ -573,16 +573,18 @@ packer build -only=qemu.alpine_3_25_gencloud_aarch64 .
 
 ### FreeBSD
 
-FreeBSD GenericCloud images are customized from official FreeBSD `BASIC-CLOUDINIT`
-(UFS) `.qcow2.xz` VM images, which Packer decompresses automatically and configures
-via a temporary NoCloud seed for `nuageinit`. Cleanup restores `/etc/ssh/sshd_config`
-and recreates `/firstboot` so `nuageinit` and `growfs` run on first boot. FreeBSD
-`loader.efi` is not Secure Boot signed, so build `x86_64` with non-enrolled OVMF VARS
-(such as the default `OVMF_VARS_4M.fd`, not `OVMF_VARS_4M.ms.fd`).
+FreeBSD GenericCloud images are installed unattended from official FreeBSD
+`bootonly.iso.xz` media (`base.txz` + `kernel.txz` only, without debug symbols,
+tests, or `lib32`) onto a standard `5G` disk with `nuageinit` and `growfs`
+enabled (Unified BIOS + UEFI on `x86_64`). Cleanup restores
+`/etc/ssh/sshd_config` and creates `/firstboot` so `nuageinit` and `growfs` run
+on first boot. FreeBSD `loader.efi` is not Secure Boot signed, so build
+`x86_64` with non-enrolled OVMF VARS (such as the default `OVMF_VARS_4M.fd`,
+not `OVMF_VARS_4M.ms.fd`).
 
 #### FreeBSD 14
 
-`x86_64`:
+`x86_64` Unified Boot (BIOS and UEFI):
 
 ```sh
 packer build -only=qemu.freebsd_14_gencloud_x86_64 .
@@ -596,7 +598,7 @@ packer build -only=qemu.freebsd_14_gencloud_aarch64 .
 
 #### FreeBSD 15
 
-`x86_64`:
+`x86_64` Unified Boot (BIOS and UEFI):
 
 ```sh
 packer build -only=qemu.freebsd_15_gencloud_x86_64 .
@@ -616,7 +618,6 @@ packer build -only=qemu.freebsd_15_gencloud_aarch64 .
 | Variable | Default | Description |
 | :--- | :---: | :--- |
 | `gencloud_disk_size` | `5G` | Virtual disk size for the build VM |
-| `freebsd_disk_size` | `7G` | Virtual disk size for FreeBSD build VMs (base image is ~6.03 GiB) |
 | `gencloud_ssh_username` | `root` | SSH username for Ansible provisioning |
 
 Override variables via command line or `.auto.pkrvars.hcl` file:
@@ -657,7 +658,8 @@ so the image is the same as a KVM build.
 | Ubuntu | both | ESP (538MB) + / |
 | openSUSE | both | Inherited from the official openSUSE Minimal-VM Cloud image |
 | Alpine Linux | both | Inherited from the official Alpine Cloud image (UEFI / Limine) |
-| FreeBSD | both | Inherited from the official FreeBSD BASIC-CLOUDINIT (UFS) VM image |
+| FreeBSD | `x86_64` | freebsd-boot (512KB) + ESP (200MB) + / (UFS) |
+| FreeBSD | `AArch64` | ESP (200MB) + / (UFS) |
 
 
 ## HOW TOs
@@ -712,7 +714,7 @@ ovmf_vars = "/usr/share/qemu/ovmf-x86_64-smm-ms-vars.bin"
   * When building AlmaLinux 8 images, the Ansible version has to be `<= 2.16` for compatibility reasons.
 * [QEMU](https://www.qemu.org/)
 * [EDK II](https://github.com/tianocore/tianocore.github.io/wiki/OVMF) (for UEFI supported `x86_64` and all `AArch64` images)
-* `xorriso` or `mkisofs` (for cloud-image templates — Debian, Ubuntu, openSUSE, Alpine Linux, and FreeBSD: Packer creates their NoCloud seed ISO on the build host)
+* `xorriso` or `mkisofs` (for cloud-image templates — Debian, Ubuntu, openSUSE, and Alpine Linux: Packer creates their NoCloud seed ISO on the build host)
 
 
 ## FAQ:
